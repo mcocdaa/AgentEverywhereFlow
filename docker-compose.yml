@@ -14,9 +14,9 @@ services:
       - DISPLAY_NUM=99
       - RESOLUTION=1920x1080x24
       - ENABLE_VNC=true
-      - AEF_MODEL_NAME=${AEF_MODEL_NAME:-deepseek-chat}
+      - AEF_MODEL_NAME=${AEF_MODEL_NAME:-gpt-4o}
       - AEF_API_KEY=${AEF_API_KEY:-}
-      - AEF_BASE_URL=${AEF_BASE_URL:-https://api.deepseek.com}
+      - AEF_BASE_URL=${AEF_BASE_URL:-https://api.openai.com/v1}
       - AEF_DEFAULT_MODE=minimal
     volumes:
       - aef-data:/root/.aef

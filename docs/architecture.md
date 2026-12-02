@@ -26,7 +26,7 @@ flowchart TD
         Target --> CapturerRouter{"操作系统分发"}
         CapturerRouter -->|Windows| WinCap["WindowsCapturer (PrintWindow / DWM / DPI-v2)"]
         CapturerRouter -->|Linux| LinCap["LinuxCapturer (Xlib XGetImage / mss fallback)"]
-        CapturerRouter -->|macOS| MacCap["MacCapturer (ScreenCaptureKit - WIP)"]
+        CapturerRouter -->|macOS| MacCap["MacCapturer (Quartz / AppKit)"]
         WinCap --> ViewportImg["Target-Relative Viewport Image (WxH)"]
         LinCap --> ViewportImg
         MacCap --> ViewportImg

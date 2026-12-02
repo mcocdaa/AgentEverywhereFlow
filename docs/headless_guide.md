@@ -68,5 +68,6 @@ docker compose up -d
 | `RESOLUTION` | `1920x1080x24` | 虚拟显存屏幕分辨率与色深 |
 | `PORT` | `8000` | AEFlow WebUI 与 REST API 监听端口 |
 | `ENABLE_VNC` | `true` | 是否启动 VNC 端口（5900）供开发者远程观摩 |
-| `AEF_MODEL_NAME` | `deepseek-chat` | 调用的视觉语言模型名称 |
+| `AEF_MODEL_NAME` | `gpt-4o` | 调用的视觉语言模型名称 |
+| `AEF_BASE_URL` | `https://api.openai.com/v1` | OpenAI 兼容模型服务端点 |
 | `AEF_API_KEY` | - | 模型 API Key |
