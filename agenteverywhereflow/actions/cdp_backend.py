@@ -573,8 +573,8 @@ class CDPActionBackend:
 
     async def async_scroll(
         self,
-        x: float,
-        y: float,
+        x: float | None,
+        y: float | None,
         clicks: int,
         delta_x: float = 0.0,
     ) -> None:
@@ -583,13 +583,15 @@ class CDPActionBackend:
         Follows AEFlow convention: positive ``clicks`` scrolls up (negative CDP ``deltaY``);
         negative ``clicks`` scrolls down (positive CDP ``deltaY``).
         """
+        pos_x = float(x) if x is not None else float(self.viewport_width / 2)
+        pos_y = float(y) if y is not None else float(self.viewport_height / 2)
         delta_y = -float(clicks) * 120.0
         await self.async_send_command(
             "Input.dispatchMouseEvent",
             {
                 "type": "mouseWheel",
-                "x": float(x),
-                "y": float(y),
+                "x": pos_x,
+                "y": pos_y,
                 "deltaX": float(delta_x),
                 "deltaY": delta_y,
             },
@@ -749,8 +751,12 @@ class CDPActionBackend:
         """Drag synchronously from ``(from_x, from_y)`` to ``(to_x, to_y)``."""
         self._run_sync(self.async_drag(from_x, from_y, to_x, to_y, duration=duration))
 
-    def scroll(self, x: float, y: float, clicks: int) -> None:
-        """Scroll synchronously at ``(x, y)``."""
+    def focus(self) -> bool:
+        """Headless CDP pages do not steal OS focus; return True without OS side effects."""
+        return True
+
+    def scroll(self, x: float | None, y: float | None, clicks: int) -> None:
+        """Scroll synchronously at ``(x, y)`` (or viewport center if omitted)."""
         self._run_sync(self.async_scroll(x, y, clicks))
 
     def type_text(self, text: str) -> None:

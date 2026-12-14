@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from PIL import Image
 
-from agenteverywhereflow.actions.coords import CoordinateProjector
+from agenteverywhereflow.actions.coords import CoordinateMode, CoordinateProjector
 from agenteverywhereflow.actions.driver import InputDriver, driver
 from agenteverywhereflow.capturer import get_capturer
 from agenteverywhereflow.capturer.base import BaseCapturer, TargetInfo, TargetType
@@ -58,8 +59,8 @@ class ActionBackend(Protocol):
         """Press left button at ``(from_x, from_y)`` and drag to ``(to_x, to_y)``."""
         ...
 
-    def scroll(self, x: float, y: float, clicks: int) -> None:
-        """Scroll mouse wheel at target-local coordinates ``(x, y)``.
+    def scroll(self, x: float | None, y: float | None, clicks: int) -> None:
+        """Scroll mouse wheel at target-local coordinates ``(x, y)`` (or current position if None).
 
         Positive ``clicks`` scrolls up; negative ``clicks`` scrolls down.
         """
@@ -82,6 +83,31 @@ class ActionBackend(Protocol):
         ...
 
 
+BackendResolver = Callable[[TargetInfo], ActionBackend]
+
+
+def resolve_target_in_pool(
+    target_arg: str | TargetInfo | None,
+    all_targets: list[TargetInfo],
+    default_target: TargetInfo,
+) -> TargetInfo:
+    """Resolve a target query or TargetInfo against a target pool, falling back to ``default_target``."""
+    if target_arg is None:
+        return default_target
+    if isinstance(target_arg, TargetInfo):
+        return target_arg
+    query = str(target_arg).strip().lower()
+    if not query:
+        return default_target
+    for t in all_targets:
+        if query == t.target_id.lower() or t.target_id.lower().startswith(query):
+            return t
+    for t in all_targets:
+        if query in t.title.lower() or query in (t.process_name or "").lower():
+            return t
+    return default_target
+
+
 class OSGuiBackend:
     """ActionBackend adapter wrapping the OS-level capturer and :class:`InputDriver`."""
 
@@ -91,11 +117,15 @@ class OSGuiBackend:
         capturer: BaseCapturer | None = None,
         input_driver: InputDriver | None = None,
         auto_focus: bool = True,
+        image_size: tuple[int, int] | None = None,
+        coordinate_mode: CoordinateMode = CoordinateMode.PIXEL,
     ) -> None:
         self.target = target
         self.capturer: BaseCapturer = capturer or get_capturer()
         self.driver: InputDriver = input_driver or driver
         self.auto_focus = auto_focus
+        self.image_size = image_size
+        self.coordinate_mode = coordinate_mode
 
     def _window_handle(self) -> int:
         """Return OS window handle only for window targets (0 for displays/regions)."""
@@ -103,22 +133,34 @@ class OSGuiBackend:
             return self.target.native_handle
         return 0
 
+    def focus(self) -> bool:
+        """Bring the bound OS target into focus."""
+        return bool(self.capturer.focus(self.target))
+
     def _focus_if_needed(self) -> None:
         if self.auto_focus:
-            self.capturer.focus(self.target)
+            self.focus()
 
-    def _to_screen(self, x: float, y: float) -> tuple[int, int]:
-        img_w, img_h = self.target.rect.width, self.target.rect.height
+    def _resolve_image_size(self) -> tuple[int, int]:
+        if self.image_size is not None:
+            iw, ih = self.image_size
+            if iw > 0 and ih > 0:
+                return int(iw), int(ih)
         if self.target.last_capture_size is not None:
             cw, ch = self.target.last_capture_size
             if cw > 0 and ch > 0:
-                img_w, img_h = cw, ch
+                return int(cw), int(ch)
+        return self.target.rect.width, self.target.rect.height
+
+    def _to_screen(self, x: float, y: float) -> tuple[int, int]:
+        img_w, img_h = self._resolve_image_size()
         return CoordinateProjector.to_screen_coords(
             target=self.target,
             x=x,
             y=y,
             img_width=img_w,
             img_height=img_h,
+            mode=self.coordinate_mode,
         )
 
     def capture(self) -> Image.Image:
@@ -126,6 +168,7 @@ class OSGuiBackend:
         img = self.capturer.capture(self.target)
         if img.width > 0 and img.height > 0:
             self.target.last_capture_size = (img.width, img.height)
+            self.image_size = (img.width, img.height)
         return img
 
     def click(
@@ -175,11 +218,14 @@ class OSGuiBackend:
         sx2, sy2 = self._to_screen(to_x, to_y)
         self.driver.drag(from_x=sx1, from_y=sy1, to_x=sx2, to_y=sy2, duration=duration)
 
-    def scroll(self, x: float, y: float, clicks: int) -> None:
-        """Scroll wheel at viewport-local ``(x, y)``."""
+    def scroll(self, x: float | None, y: float | None, clicks: int) -> None:
+        """Scroll wheel at viewport-local ``(x, y)`` or at the current cursor position."""
         self._focus_if_needed()
-        sx, sy = self._to_screen(x, y)
-        self.driver.scroll(clicks, x=sx, y=sy)
+        if x is not None and y is not None:
+            sx, sy = self._to_screen(x, y)
+            self.driver.scroll(clicks, x=sx, y=sy)
+        else:
+            self.driver.scroll(clicks)
 
     def type_text(self, text: str) -> None:
         """Type text into the target window."""
@@ -204,3 +250,27 @@ class OSGuiBackend:
     def close(self) -> None:
         """Release any backend resources (no-op for OS GUI backend)."""
         return None
+
+
+def make_os_backend_resolver(
+    *,
+    capturer: BaseCapturer | None = None,
+    input_driver: InputDriver | None = None,
+    image_sizes: dict[str, tuple[int, int]] | None = None,
+    coordinate_mode: CoordinateMode = CoordinateMode.PIXEL,
+    auto_focus: bool = True,
+) -> BackendResolver:
+    """Create a default :data:`BackendResolver` returning :class:`OSGuiBackend` instances."""
+    sizes = image_sizes or {}
+
+    def _resolve(target: TargetInfo) -> ActionBackend:
+        return OSGuiBackend(
+            target=target,
+            capturer=capturer,
+            input_driver=input_driver,
+            auto_focus=auto_focus,
+            image_size=sizes.get(target.target_id),
+            coordinate_mode=coordinate_mode,
+        )
+
+    return _resolve

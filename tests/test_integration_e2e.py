@@ -198,7 +198,7 @@ def test_e2e_server_region_multitarget_at_point_thumbnail_and_config(
             sess_reg.planner_func = lambda msgs, tgt, step: (
                 "```python\nclick(400, 300)\n```\nTASK_COMPLETED: Clicked center of Retina crop."
             )
-            with patch("agenteverywhereflow.engine.python_repl.driver.click") as mock_click:
+            with patch("agenteverywhereflow.actions.driver.driver.click") as mock_click:
                 r_msg = client.post(
                     "/api/v1/sessions/e2e-region-1/message",
                     json={"instruction": "Click crop center", "max_steps": 1},
@@ -272,7 +272,7 @@ def test_e2e_server_region_multitarget_at_point_thumbnail_and_config(
 
             with (
                 patch("agenteverywhereflow.agent.loop.get_capturer", return_value=fake_cap),
-                patch("agenteverywhereflow.engine.python_repl.driver.click") as mock_sdk_click,
+                patch("agenteverywhereflow.actions.driver.driver.click") as mock_sdk_click,
             ):
                 sdk_res = aef.run(
                     region_target,

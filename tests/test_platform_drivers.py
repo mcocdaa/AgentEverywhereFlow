@@ -533,7 +533,7 @@ def test_engines_pass_zero_window_handle_for_display_and_region_and_scale_retina
     repl = PythonReplEngine()
     with (
         patch.object(repl.capturer, "focus", return_value=True),
-        patch("agenteverywhereflow.engine.python_repl.driver.click") as mock_click,
+        patch("agenteverywhereflow.actions.driver.driver.click") as mock_click,
     ):
         res = repl.execute("click(1440, 900)", display_target)
         assert res.success, res.error
@@ -550,7 +550,7 @@ def test_engines_pass_zero_window_handle_for_display_and_region_and_scale_retina
     guarded = GuardedActionEngine()
     with (
         patch.object(guarded.capturer, "focus", return_value=True),
-        patch("agenteverywhereflow.engine.guarded.driver.click") as mock_g_click,
+        patch("agenteverywhereflow.actions.driver.driver.click") as mock_g_click,
     ):
         gres = guarded.execute({"action": "click", "x": 1440, "y": 900}, display_target)
         assert gres.success, gres.error
