@@ -588,7 +588,7 @@ def test_engines_pass_zero_window_handle_for_display_and_region_and_scale_retina
     runner.capturer.list_targets.return_value = [display_target]
     runner.capturer.focus.return_value = True
 
-    with patch("agenteverywhereflow.workflow.runner.driver.click") as mock_r_click:
+    with patch("agenteverywhereflow.actions.driver.driver.click") as mock_r_click:
         rres = runner.play(wf, speed=10.0)
         assert rres.success is True
         assert mock_r_click.call_args.kwargs["x"] == 820

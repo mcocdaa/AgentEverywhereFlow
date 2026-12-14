@@ -183,3 +183,98 @@ def test_workflow_runner_play(tmp_path: Path):
         # Text typing
         assert mock_type.call_count == 1
         assert mock_type.call_args.args[0] == "abc"
+
+
+def test_workflow_runner_dispatches_via_injected_action_backend() -> None:
+    """WorkflowRunner must route all GUI steps through the configured ActionBackend."""
+    t1 = make_dummy_target("w1", "Browser", x=10, y=20)
+    calls: list[tuple[str, tuple[object, ...]]] = []
+
+    class _MockBackend:
+        def capture(self):  # type: ignore[no-untyped-def]
+            raise NotImplementedError
+
+        def click(self, x: float, y: float, button: str = "left", click_count: int = 1) -> None:
+            calls.append(("click", (x, y, button, click_count)))
+
+        def double_click(self, x: float, y: float) -> None:
+            calls.append(("double_click", (x, y)))
+
+        def right_click(self, x: float, y: float) -> None:
+            calls.append(("right_click", (x, y)))
+
+        def move_to(self, x: float, y: float) -> None:
+            calls.append(("move_to", (x, y)))
+
+        def drag(
+            self,
+            from_x: float,
+            from_y: float,
+            to_x: float,
+            to_y: float,
+            duration: float = 0.5,
+        ) -> None:
+            calls.append(("drag", (from_x, from_y, to_x, to_y, duration)))
+
+        def scroll(self, x: float | None, y: float | None, clicks: int) -> None:
+            calls.append(("scroll", (x, y, clicks)))
+
+        def type_text(self, text: str) -> None:
+            calls.append(("type_text", (text,)))
+
+        def press_key(self, key: str) -> None:
+            calls.append(("press_key", (key,)))
+
+        def hotkey(self, *keys: str) -> None:
+            calls.append(("hotkey", keys))
+
+        def get_accessibility_tree(self, max_nodes: int = 200) -> list[dict[str, object]]:
+            return []
+
+    backend = _MockBackend()
+    wf = WorkflowDefinition(
+        name="backend_dispatch_wf",
+        targets=[
+            WorkflowTarget(
+                target_id="w1",
+                title="Browser",
+                rect={"x": 10, "y": 20, "width": 800, "height": 600},
+            )
+        ],
+        steps=[
+            WorkflowStep(
+                step_number=1, action="click", target="Browser", params={"x": 12, "y": 34}
+            ),
+            WorkflowStep(step_number=2, action="type", target="Browser", params={"text": "ok"}),
+            WorkflowStep(step_number=3, action="press", target="Browser", params={"key": "enter"}),
+            WorkflowStep(
+                step_number=4, action="hotkey", target="Browser", params={"keys": ["ctrl", "a"]}
+            ),
+            WorkflowStep(
+                step_number=5,
+                action="scroll",
+                target="Browser",
+                params={"amount": -2, "x": 5, "y": 6},
+            ),
+            WorkflowStep(
+                step_number=6, action="codeact", target="Browser", code="double_click(7, 8)"
+            ),
+        ],
+    )
+
+    runner = WorkflowRunner(backend_resolver=lambda _t: backend)
+    runner.capturer = MagicMock()
+    runner.capturer.list_targets.return_value = [t1]
+
+    res = runner.play(wf, speed=100.0)
+    assert res.success is True, res.error
+    assert [c[0] for c in calls] == [
+        "click",
+        "type_text",
+        "press_key",
+        "hotkey",
+        "scroll",
+        "double_click",
+    ]
+    assert calls[0] == ("click", (12.0, 34.0, "left", 1))
+    assert calls[-1] == ("double_click", (7, 8))
