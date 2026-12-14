@@ -34,10 +34,9 @@ def _get_sibling_webui_dist() -> Path | None:
     """Return a sibling AgentEverywhereFlow-UI/dist directory if present (local dev)."""
     parents = Path(__file__).resolve().parents
     if len(parents) > 3:
-        for repo_name in ("AgentEverywhereFlow-UI", "AgentEverywhereFlow-WebUI"):
-            candidate = parents[3] / repo_name / "dist"
-            if (candidate / "index.html").is_file():
-                return candidate
+        candidate = parents[3] / "AgentEverywhereFlow-UI" / "dist"
+        if (candidate / "index.html").is_file():
+            return candidate
     return None
 
 

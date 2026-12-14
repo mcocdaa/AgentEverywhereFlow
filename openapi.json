@@ -1,0 +1,2556 @@
+{
+  "components": {
+    "schemas": {
+      "AppConfigResponse": {
+        "properties": {
+          "api_key_preview": {
+            "title": "Api Key Preview",
+            "type": "string"
+          },
+          "api_key_set": {
+            "title": "Api Key Set",
+            "type": "boolean"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "default_mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "default_permission": {
+            "$ref": "#/components/schemas/PermissionMode"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "summon_hotkey": {
+            "title": "Summon Hotkey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "base_url",
+          "api_key_set",
+          "api_key_preview",
+          "default_mode",
+          "default_permission",
+          "summon_hotkey"
+        ],
+        "title": "AppConfigResponse",
+        "type": "object"
+      },
+      "ApprovalStatusResponse": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "approved"
+        ],
+        "title": "ApprovalStatusResponse",
+        "type": "object"
+      },
+      "AsyncMessageAckResponse": {
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "processing",
+            "default": "processing",
+            "title": "Status",
+            "type": "string"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "turn"
+        ],
+        "title": "AsyncMessageAckResponse",
+        "type": "object"
+      },
+      "CdpTargetModel": {
+        "description": "Discovered headless Chrome DevTools Protocol page target.",
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "default": "page",
+            "title": "Target Type",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "ws_url": {
+            "title": "Ws Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ws_url",
+          "target_id"
+        ],
+        "title": "CdpTargetModel",
+        "type": "object"
+      },
+      "CdpTargetsResponse": {
+        "properties": {
+          "endpoint": {
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/CdpTargetModel"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "endpoint",
+          "targets"
+        ],
+        "title": "CdpTargetsResponse",
+        "type": "object"
+      },
+      "CreateSessionRequest": {
+        "properties": {
+          "cdp_endpoint": {
+            "default": "http://127.0.0.1:9222",
+            "description": "CDP discovery HTTP endpoint used when resolving 'cdp:*' target_id",
+            "title": "Cdp Endpoint",
+            "type": "string"
+          },
+          "cdp_ws_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional Chrome DevTools Protocol WebSocket URL for headless browser control",
+            "title": "Cdp Ws Url"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode",
+            "default": "minimal"
+          },
+          "move_to_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional display ID/number to automatically relocate the window target to",
+            "title": "Move To Display"
+          },
+          "permission_mode": {
+            "$ref": "#/components/schemas/PermissionMode",
+            "default": "auto"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional custom screen crop region target ({x, y, width, height, title?})"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target ID, native handle, table index, 'cdp:<id>', or process/title query",
+            "title": "Target Id"
+          },
+          "target_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional list of multiple target IDs/queries to bind into a multi-target session",
+            "title": "Target Ids"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional initial custom session title",
+            "title": "Title"
+          }
+        },
+        "title": "CreateSessionRequest",
+        "type": "object"
+      },
+      "CreateSessionResponse": {
+        "properties": {
+          "backend": {
+            "enum": [
+              "os",
+              "cdp"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "permission_mode": {
+            "$ref": "#/components/schemas/PermissionMode"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/SessionTargetModel"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetModel"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "target",
+          "targets",
+          "backend",
+          "mode",
+          "permission_mode",
+          "state"
+        ],
+        "title": "CreateSessionResponse",
+        "type": "object"
+      },
+      "ExecutionMode": {
+        "description": "Execution mode for agent actions.",
+        "enum": [
+          "minimal",
+          "guarded",
+          "minimal",
+          "guarded"
+        ],
+        "title": "ExecutionMode",
+        "type": "string"
+      },
+      "ExportSessionResponse": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "python",
+              "yaml",
+              "markdown"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "step_count": {
+            "title": "Step Count",
+            "type": "integer"
+          },
+          "workflow": {
+            "additionalProperties": true,
+            "title": "Workflow",
+            "type": "object"
+          }
+        },
+        "required": [
+          "session_id",
+          "format",
+          "content",
+          "step_count",
+          "workflow"
+        ],
+        "title": "ExportSessionResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "active_sessions": {
+            "title": "Active Sessions",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "active_sessions"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "MoveTargetRequest": {
+        "properties": {
+          "display_id": {
+            "description": "Target display ID or index to move the window to, e.g. 'display:2' or '2'",
+            "title": "Display Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_id"
+        ],
+        "title": "MoveTargetRequest",
+        "type": "object"
+      },
+      "MoveTargetResponse": {
+        "properties": {
+          "display": {
+            "$ref": "#/components/schemas/MovedTargetRef"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/MovedTargetRef"
+          }
+        },
+        "required": [
+          "success",
+          "target",
+          "display"
+        ],
+        "title": "MoveTargetResponse",
+        "type": "object"
+      },
+      "MovedTargetRef": {
+        "properties": {
+          "rect": {
+            "$ref": "#/components/schemas/RectModel"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "title",
+          "rect"
+        ],
+        "title": "MovedTargetRef",
+        "type": "object"
+      },
+      "PermissionMode": {
+        "description": "Permission mode for agent action execution.",
+        "enum": [
+          "auto",
+          "manual"
+        ],
+        "title": "PermissionMode",
+        "type": "string"
+      },
+      "PermissionStatusResponse": {
+        "properties": {
+          "permission_mode": {
+            "$ref": "#/components/schemas/PermissionMode"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "permission_mode"
+        ],
+        "title": "PermissionStatusResponse",
+        "type": "object"
+      },
+      "RectModel": {
+        "description": "Rectangular bounds in screen pixels.",
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "RectModel",
+        "type": "object"
+      },
+      "RegionSpec": {
+        "description": "Custom rectangular screen region specification.",
+        "properties": {
+          "height": {
+            "description": "Region height in pixels",
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "parent_target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional parent window/display target ID reference",
+            "title": "Parent Target Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional human-readable region title",
+            "title": "Title"
+          },
+          "width": {
+            "description": "Region width in pixels",
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "type": "integer"
+          },
+          "x": {
+            "description": "Left X coordinate in virtual screen pixels",
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "description": "Top Y coordinate in virtual screen pixels",
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "RegionSpec",
+        "type": "object"
+      },
+      "RunWorkflowRequest": {
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "description": "Validate and inspect planned steps without GUI side effects",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Source session ID to build and replay workflow from",
+            "title": "Session Id"
+          },
+          "step_delay": {
+            "default": 0.5,
+            "description": "Delay between workflow steps in seconds",
+            "title": "Step Delay",
+            "type": "number"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional target ID or window title override for execution",
+            "title": "Target Id"
+          },
+          "workflow_yaml": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Declarative YAML workflow definition to execute",
+            "title": "Workflow Yaml"
+          }
+        },
+        "title": "RunWorkflowRequest",
+        "type": "object"
+      },
+      "RunWorkflowResponse": {
+        "properties": {
+          "elapsed_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Seconds"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "steps_executed": {
+            "title": "Steps Executed",
+            "type": "integer"
+          },
+          "total_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Steps"
+          },
+          "workflow": {
+            "additionalProperties": true,
+            "title": "Workflow",
+            "type": "object"
+          }
+        },
+        "required": [
+          "status",
+          "steps_executed",
+          "workflow"
+        ],
+        "title": "RunWorkflowResponse",
+        "type": "object"
+      },
+      "SendMessageRequest": {
+        "properties": {
+          "async_execution": {
+            "default": false,
+            "description": "Whether to execute in background and return immediately",
+            "title": "Async Execution",
+            "type": "boolean"
+          },
+          "instruction": {
+            "description": "Instruction or task to execute in this dialogue turn",
+            "title": "Instruction",
+            "type": "string"
+          },
+          "max_steps": {
+            "default": 100,
+            "description": "Max steps for this turn",
+            "title": "Max Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "instruction"
+        ],
+        "title": "SendMessageRequest",
+        "type": "object"
+      },
+      "SessionDetailResponse": {
+        "properties": {
+          "backend": {
+            "enum": [
+              "os",
+              "cdp"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "pending_approval": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Approval"
+          },
+          "permission_mode": {
+            "$ref": "#/components/schemas/PermissionMode"
+          },
+          "recorded_steps": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recorded Steps",
+            "type": "array"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/SessionTargetModel"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetModel"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "title",
+          "target",
+          "targets",
+          "backend",
+          "mode",
+          "permission_mode",
+          "state",
+          "turn_count",
+          "total_steps"
+        ],
+        "title": "SessionDetailResponse",
+        "type": "object"
+      },
+      "SessionHistoryResponse": {
+        "properties": {
+          "events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "recorded_steps": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recorded Steps",
+            "type": "array"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "events",
+          "recorded_steps",
+          "turn_count",
+          "total_steps"
+        ],
+        "title": "SessionHistoryResponse",
+        "type": "object"
+      },
+      "SessionSummaryResponse": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "permission_mode": {
+            "$ref": "#/components/schemas/PermissionMode"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_title": {
+            "title": "Target Title",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "target_id",
+          "title",
+          "target_title",
+          "mode",
+          "permission_mode",
+          "state",
+          "turn_count",
+          "total_steps",
+          "created_at"
+        ],
+        "title": "SessionSummaryResponse",
+        "type": "object"
+      },
+      "SessionTargetModel": {
+        "description": "Compact target descriptor embedded inside session responses.",
+        "properties": {
+          "rect": {
+            "$ref": "#/components/schemas/RectModel"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "display",
+                  "window",
+                  "region",
+                  "cdp"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target Type"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_type",
+          "title",
+          "rect"
+        ],
+        "title": "SessionTargetModel",
+        "type": "object"
+      },
+      "StatusMessageResponse": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "StatusMessageResponse",
+        "type": "object"
+      },
+      "SubmitApprovalRequest": {
+        "properties": {
+          "approved": {
+            "description": "Whether to approve the pending action",
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional rejection reason or guidance",
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "SubmitApprovalRequest",
+        "type": "object"
+      },
+      "SwitchTargetRequest": {
+        "description": "Payload for rebinding a session's active viewport(s) while preserving context.",
+        "properties": {
+          "cdp_endpoint": {
+            "default": "http://127.0.0.1:9222",
+            "description": "CDP discovery HTTP endpoint used when resolving 'cdp:*' target_id",
+            "title": "Cdp Endpoint",
+            "type": "string"
+          },
+          "cdp_ws_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional Chrome DevTools Protocol WebSocket URL for headless browser control",
+            "title": "Cdp Ws Url"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionSpec"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional custom screen crop region target ({x, y, width, height, title?})"
+          },
+          "replace_targets": {
+            "default": true,
+            "description": "Whether to replace the session's bound target pool instead of keeping stale targets",
+            "title": "Replace Targets",
+            "type": "boolean"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target ID, native handle, table index, 'cdp:<id>', 'region:x,y,w,h', or process/title query",
+            "title": "Target Id"
+          },
+          "target_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional list of multiple target IDs/queries to bind into the session",
+            "title": "Target Ids"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional custom target title override",
+            "title": "Title"
+          }
+        },
+        "title": "SwitchTargetRequest",
+        "type": "object"
+      },
+      "SwitchTargetResponse": {
+        "properties": {
+          "backend": {
+            "enum": [
+              "os",
+              "cdp"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "context_preserved": {
+            "title": "Context Preserved",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/TargetModel"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetModel"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "turn_count": {
+            "title": "Turn Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "context_preserved",
+          "turn_count",
+          "backend",
+          "target",
+          "targets"
+        ],
+        "title": "SwitchTargetResponse",
+        "type": "object"
+      },
+      "TargetAtPointResponse": {
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "TargetAtPointResponse",
+        "type": "object"
+      },
+      "TargetModel": {
+        "description": "Serialized OS window, display, or region target descriptor.",
+        "properties": {
+          "is_minimized": {
+            "default": false,
+            "title": "Is Minimized",
+            "type": "boolean"
+          },
+          "native_handle": {
+            "default": 0,
+            "title": "Native Handle",
+            "type": "integer"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "process_name": {
+            "default": "",
+            "title": "Process Name",
+            "type": "string"
+          },
+          "rect": {
+            "$ref": "#/components/schemas/RectModel"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "display",
+                  "window",
+                  "region",
+                  "cdp"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target Type"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "target_type",
+          "title",
+          "rect"
+        ],
+        "title": "TargetModel",
+        "type": "object"
+      },
+      "TurnResult": {
+        "description": "Outcome of a single dialogue turn.",
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "response": {
+            "title": "Response",
+            "type": "string"
+          },
+          "steps_executed": {
+            "title": "Steps Executed",
+            "type": "integer"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "completed",
+          "response",
+          "steps_executed"
+        ],
+        "title": "TurnResult",
+        "type": "object"
+      },
+      "UpdateConfigRequest": {
+        "description": "Partial configuration update payload for ``PATCH /api/v1/config``.",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Provider API key (write-only)",
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OpenAI-compatible API base URL",
+            "title": "Base Url"
+          },
+          "default_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default execution mode",
+            "title": "Default Mode"
+          },
+          "default_permission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default permission mode ('auto' or 'manual')",
+            "title": "Default Permission"
+          },
+          "default_permission_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alias for default_permission",
+            "title": "Default Permission Mode"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vision-LLM model identifier",
+            "title": "Model Name"
+          },
+          "summon_hotkey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Global desktop summon hotkey",
+            "title": "Summon Hotkey"
+          }
+        },
+        "title": "UpdateConfigRequest",
+        "type": "object"
+      },
+      "UpdatePermissionRequest": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/PermissionMode",
+            "description": "New permission mode: auto or manual"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "UpdatePermissionRequest",
+        "type": "object"
+      },
+      "UpdateSessionRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custom title / rename for session",
+            "title": "Title"
+          }
+        },
+        "title": "UpdateSessionRequest",
+        "type": "object"
+      },
+      "UpdateSessionResponse": {
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "session_id",
+          "title"
+        ],
+        "title": "UpdateSessionResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WebUIStatusResponse": {
+        "properties": {
+          "asset_count": {
+            "title": "Asset Count",
+            "type": "integer"
+          },
+          "has_index": {
+            "title": "Has Index",
+            "type": "boolean"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "is_embedded": {
+            "title": "Is Embedded",
+            "type": "boolean"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "installed",
+          "has_index",
+          "asset_count",
+          "is_embedded"
+        ],
+        "title": "WebUIStatusResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Unified conversational agent service with viewport isolation and human-in-the-loop permission gate.",
+    "title": "AgentEverywhereFlow Dialogue Service",
+    "version": "0.2.1rc1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/config": {
+      "get": {
+        "description": "Return current runtime configuration with masked API key.",
+        "operationId": "get_config_api_v1_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config"
+      },
+      "patch": {
+        "description": "Partially update runtime configuration and persist changes to ~/.aef/.env.",
+        "operationId": "patch_config_api_v1_config_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Config"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "System health and readiness check.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Check"
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "description": "List all active dialogue sessions (including persisted sessions from disk).",
+        "operationId": "list_sessions_api_v1_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionSummaryResponse"
+                  },
+                  "title": "Response List Sessions Api V1 Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sessions"
+      },
+      "post": {
+        "description": "Create and bind a new conversational dialogue session.",
+        "operationId": "create_session_api_v1_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Session"
+      }
+    },
+    "/api/v1/sessions/{session_id}": {
+      "delete": {
+        "description": "Terminate and remove a dialogue session.",
+        "operationId": "delete_session_api_v1_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Session"
+      },
+      "get": {
+        "description": "Get state and metadata for a specific session.",
+        "operationId": "get_session_api_v1_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session"
+      },
+      "patch": {
+        "description": "Update session metadata such as title / rename.",
+        "operationId": "update_session_api_v1_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Session"
+      }
+    },
+    "/api/v1/sessions/{session_id}/abort": {
+      "post": {
+        "description": "Abort active turn execution immediately for this session.",
+        "operationId": "abort_session_api_v1_sessions__session_id__abort_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abort Session"
+      }
+    },
+    "/api/v1/sessions/{session_id}/approval": {
+      "get": {
+        "description": "Fetch pending approval request for session if waiting.",
+        "operationId": "get_pending_approval_api_v1_sessions__session_id__approval_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Pending Approval Api V1 Sessions  Session Id  Approval Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Pending Approval"
+      },
+      "post": {
+        "description": "Approve or reject a pending action in manual permission mode.",
+        "operationId": "submit_approval_api_v1_sessions__session_id__approval_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Approval"
+      }
+    },
+    "/api/v1/sessions/{session_id}/export": {
+      "get": {
+        "description": "Export recorded session trajectory to Python script, YAML workflow, or Markdown report.",
+        "operationId": "export_session_api_v1_sessions__session_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "python",
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Session"
+      }
+    },
+    "/api/v1/sessions/{session_id}/history": {
+      "get": {
+        "description": "Fetch past messages and recorded action steps for a session.",
+        "operationId": "get_session_history_api_v1_sessions__session_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session History"
+      }
+    },
+    "/api/v1/sessions/{session_id}/message": {
+      "post": {
+        "description": "Send an instruction to the dialogue session.",
+        "operationId": "send_message_api_v1_sessions__session_id__message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AsyncMessageAckResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TurnResult"
+                    }
+                  ],
+                  "title": "Response Send Message Api V1 Sessions  Session Id  Message Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Message"
+      }
+    },
+    "/api/v1/sessions/{session_id}/permission": {
+      "post": {
+        "description": "Toggle session permission mode (auto or manual).",
+        "operationId": "update_permission_api_v1_sessions__session_id__permission_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePermissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Permission"
+      }
+    },
+    "/api/v1/sessions/{session_id}/reset": {
+      "post": {
+        "description": "Reset conversation context while keeping target window.",
+        "operationId": "reset_session_api_v1_sessions__session_id__reset_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Session"
+      }
+    },
+    "/api/v1/sessions/{session_id}/screenshot": {
+      "get": {
+        "description": "Capture and stream current target viewport screenshot.",
+        "operationId": "get_screenshot_api_v1_sessions__session_id__screenshot_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Screenshot"
+      }
+    },
+    "/api/v1/sessions/{session_id}/target": {
+      "post": {
+        "description": "Rebind a session to new window(s), display, region, or CDP tab while preserving context.",
+        "operationId": "switch_target_api_v1_sessions__session_id__target_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchTargetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch Target"
+      }
+    },
+    "/api/v1/targets": {
+      "get": {
+        "description": "List active screens and application windows available for binding.",
+        "operationId": "list_targets_api_v1_targets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "displays_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Displays Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "windows_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Windows Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TargetModel"
+                  },
+                  "title": "Response List Targets Api V1 Targets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Targets"
+      }
+    },
+    "/api/v1/targets/at-point": {
+      "get": {
+        "description": "Return the topmost target window or display under screen coordinate ``(x, y)``.",
+        "operationId": "target_at_point_api_v1_targets_at_point_get",
+        "parameters": [
+          {
+            "description": "Virtual screen X coordinate",
+            "in": "query",
+            "name": "x",
+            "required": true,
+            "schema": {
+              "description": "Virtual screen X coordinate",
+              "title": "X",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Virtual screen Y coordinate",
+            "in": "query",
+            "name": "y",
+            "required": true,
+            "schema": {
+              "description": "Virtual screen Y coordinate",
+              "title": "Y",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional OS PID to ignore (e.g. desktop picker overlay PID)",
+            "in": "query",
+            "name": "exclude_pid",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional OS PID to ignore (e.g. desktop picker overlay PID)",
+              "title": "Exclude Pid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetAtPointResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Target At Point"
+      }
+    },
+    "/api/v1/targets/cdp": {
+      "get": {
+        "description": "Discover headless Chrome DevTools Protocol page targets.",
+        "operationId": "list_cdp_targets_api_v1_targets_cdp_get",
+        "parameters": [
+          {
+            "description": "Chrome/Edge/Electron remote debugging HTTP endpoint",
+            "in": "query",
+            "name": "endpoint",
+            "required": false,
+            "schema": {
+              "default": "http://127.0.0.1:9222",
+              "description": "Chrome/Edge/Electron remote debugging HTTP endpoint",
+              "title": "Endpoint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdpTargetsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cdp Targets"
+      }
+    },
+    "/api/v1/targets/{target_id}/move": {
+      "post": {
+        "description": "Move a window target to the specified display (e.g. virtual display).",
+        "operationId": "move_target_api_v1_targets__target_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveTargetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Target"
+      }
+    },
+    "/api/v1/targets/{target_id}/thumbnail": {
+      "get": {
+        "description": "Capture and return a resized JPEG thumbnail for a target with 500ms TTL caching.",
+        "operationId": "get_target_thumbnail_api_v1_targets__target_id__thumbnail_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "default": 360,
+              "maximum": 1920,
+              "minimum": 32,
+              "title": "Width",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quality",
+            "required": false,
+            "schema": {
+              "default": 70,
+              "maximum": 95,
+              "minimum": 10,
+              "title": "Quality",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Target Thumbnail"
+      }
+    },
+    "/api/v1/webui/status": {
+      "get": {
+        "description": "Status of prebuilt WebUI assets.",
+        "operationId": "webui_status_api_v1_webui_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebUIStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Webui Status"
+      }
+    },
+    "/api/v1/workflows/run": {
+      "post": {
+        "description": "Validate (dry-run) or execute a recorded workflow from YAML or a session ID.",
+        "operationId": "run_workflow_api_v1_workflows_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunWorkflowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunWorkflowResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Workflow"
+      }
+    }
+  }
+}

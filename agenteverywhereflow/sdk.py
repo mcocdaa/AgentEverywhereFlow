@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-import atexit
-import os
-import threading
-import time
-import webbrowser
 from typing import Any, overload
 
 from PIL import Image
@@ -21,42 +16,21 @@ from agenteverywhereflow.config import (
     ConfigurationError,
     ExecutionMode,
     PermissionMode,
+    coerce_execution_mode,
+    coerce_permission_mode,
 )
+from agenteverywhereflow.runtime.daemon import run_daemon_server
 from agenteverywhereflow.session.session import ChatSession, TurnResult
 
 
 class RunResult(BaseModel):
-    """Structured outcome returned by SDK `run()` and `Agent.do()` calls."""
+    """Structured outcome returned by SDK ``run()`` and ``Agent.do()`` calls."""
 
     success: bool
     target: TargetInfo
     task: str
     steps: int = 0
     message: str = ""
-
-
-def _coerce_execution_mode(mode: ExecutionMode | str) -> ExecutionMode:
-    """Normalize an ExecutionMode enum or string alias."""
-    if isinstance(mode, ExecutionMode):
-        return mode
-    normalized = mode.strip().lower()
-    if normalized in ("minimal", "minimal_python", "codeact"):
-        return ExecutionMode.MINIMAL_PYTHON
-    if normalized in ("guarded", "control_guarded"):
-        return ExecutionMode.CONTROL_GUARDED
-    raise ValueError(f"Unsupported execution mode: {mode!r}. Expected 'minimal' or 'guarded'.")
-
-
-def _coerce_permission_mode(mode: PermissionMode | str) -> PermissionMode:
-    """Normalize a PermissionMode enum or string alias."""
-    if isinstance(mode, PermissionMode):
-        return mode
-    normalized = mode.strip().lower()
-    if normalized in ("auto", "autonomous"):
-        return PermissionMode.AUTO
-    if normalized in ("manual", "approval"):
-        return PermissionMode.MANUAL
-    raise ValueError(f"Unsupported permission mode: {mode!r}. Expected 'auto' or 'manual'.")
 
 
 def _build_sdk_config(
@@ -126,13 +100,8 @@ def run(
     debug: bool = False,
     planner_func: Any | None = None,
 ) -> RunResult:
-    """Run an autonomous GUI task against a target display or window in one call.
-
-    Example:
-        >>> import agenteverywhereflow as aef
-        >>> result = aef.run("Chrome", "Search for uv docs and press Enter")
-    """
-    exec_mode = _coerce_execution_mode(mode)
+    """Run an autonomous GUI task against a target display or window in one call."""
+    exec_mode = coerce_execution_mode(mode)
     resolved_target = _resolve_sdk_target(target)
     app_cfg = _build_sdk_config(
         model=model,
@@ -175,8 +144,8 @@ class Agent:
         planner_func: Any | None = None,
     ) -> None:
         self._target: TargetInfo = _resolve_sdk_target(target)
-        self.mode = _coerce_execution_mode(mode)
-        self.permission_mode = _coerce_permission_mode(permission_mode)
+        self.mode = coerce_execution_mode(mode)
+        self.permission_mode = coerce_permission_mode(permission_mode)
         self.max_steps = max_steps
         self.planner_func = planner_func
         self.config = _build_sdk_config(
@@ -203,9 +172,13 @@ class Agent:
         mode: ExecutionMode | str | None = None,
     ) -> RunResult:
         """Execute a single autonomous task on the bound target."""
-        exec_mode = _coerce_execution_mode(mode) if mode is not None else self.mode
+        exec_mode = coerce_execution_mode(mode) if mode is not None else self.mode
         step_budget = max_steps if max_steps is not None else self.max_steps
-        loop = AgentLoop(app_config=self.config, planner_func=self.planner_func)
+        loop = AgentLoop(
+            app_config=self.config,
+            planner_func=self.planner_func,
+            permission_mode=self.permission_mode,
+        )
         success = loop.run(
             target=self._target,
             user_task=task,
@@ -247,7 +220,7 @@ class Agent:
     ) -> ChatSession | TurnResult:
         """Return the persistent ChatSession or execute a conversational turn on it."""
         perm = (
-            _coerce_permission_mode(permission_mode)
+            coerce_permission_mode(permission_mode)
             if permission_mode is not None
             else self.permission_mode
         )
@@ -288,35 +261,7 @@ def serve(
     open_browser: bool = False,
 ) -> None:
     """Launch the AEFlow FastAPI + WebSocket service daemon programmatically."""
-    import uvicorn
-
-    from agenteverywhereflow.cli import clear_daemon_info, write_daemon_info
-
-    if open_browser:
-
-        def _open() -> None:
-            time.sleep(0.8)
-            try:
-                connect_host = "127.0.0.1" if host in ("0.0.0.0", "", "::") else host
-                webbrowser.open(f"http://{connect_host}:{port}")
-            except Exception:
-                pass
-
-        threading.Thread(target=_open, daemon=True).start()
-
-    pid = os.getpid()
-    write_daemon_info(host=host, port=port, pid=pid)
-    atexit.register(clear_daemon_info, pid)
-    try:
-        uvicorn.run(
-            "agenteverywhereflow.server.app:create_app",
-            host=host,
-            port=port,
-            factory=True,
-            timeout_graceful_shutdown=2,
-        )
-    finally:
-        clear_daemon_info(expected_pid=pid)
+    run_daemon_server(host=host, port=port, open_browser=open_browser, install_sigint=False)
 
 
 __all__ = [

@@ -1,0 +1,57 @@
+"""Platform-specific native OS input driver implementations."""
+
+from agenteverywhereflow.actions.drivers.macos import (
+    MacOSDriverMixin,
+    _get_quartz,
+    _normalize_mac_key,
+)
+from agenteverywhereflow.actions.drivers.win32 import (
+    _INPUT,
+    INPUT_HARDWARE,
+    INPUT_KEYBOARD,
+    INPUT_MOUSE,
+    KEYEVENTF_EXTENDEDKEY,
+    KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE,
+    MOUSEEVENTF_ABSOLUTE,
+    MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MIDDLEDOWN,
+    MOUSEEVENTF_MIDDLEUP,
+    MOUSEEVENTF_MOVE,
+    MOUSEEVENTF_RIGHTDOWN,
+    MOUSEEVENTF_RIGHTUP,
+    MOUSEEVENTF_WHEEL,
+    WHEEL_DELTA,
+    Win32DriverMixin,
+    build_win32_key_input,
+    build_win32_mouse_input,
+)
+from agenteverywhereflow.actions.drivers.x11 import X11DriverMixin
+
+__all__ = [
+    "INPUT_HARDWARE",
+    "INPUT_KEYBOARD",
+    "INPUT_MOUSE",
+    "KEYEVENTF_EXTENDEDKEY",
+    "KEYEVENTF_KEYUP",
+    "KEYEVENTF_UNICODE",
+    "MOUSEEVENTF_ABSOLUTE",
+    "MOUSEEVENTF_LEFTDOWN",
+    "MOUSEEVENTF_LEFTUP",
+    "MOUSEEVENTF_MIDDLEDOWN",
+    "MOUSEEVENTF_MIDDLEUP",
+    "MOUSEEVENTF_MOVE",
+    "MOUSEEVENTF_RIGHTDOWN",
+    "MOUSEEVENTF_RIGHTUP",
+    "MOUSEEVENTF_WHEEL",
+    "WHEEL_DELTA",
+    "MacOSDriverMixin",
+    "Win32DriverMixin",
+    "X11DriverMixin",
+    "_INPUT",
+    "_get_quartz",
+    "_normalize_mac_key",
+    "build_win32_key_input",
+    "build_win32_mouse_input",
+]

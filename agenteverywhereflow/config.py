@@ -30,6 +30,30 @@ class PermissionMode(StrEnum):
     MANUAL = "manual"  # Require manual operator approval before every action
 
 
+def coerce_execution_mode(mode: ExecutionMode | str) -> ExecutionMode:
+    """Normalize an ExecutionMode enum or accepted string alias."""
+    if isinstance(mode, ExecutionMode):
+        return mode
+    normalized = mode.strip().lower()
+    if normalized in ("minimal", "minimal_python", "codeact"):
+        return ExecutionMode.MINIMAL_PYTHON
+    if normalized in ("guarded", "control_guarded"):
+        return ExecutionMode.CONTROL_GUARDED
+    raise ValueError(f"Unsupported execution mode: {mode!r}. Expected 'minimal' or 'guarded'.")
+
+
+def coerce_permission_mode(mode: PermissionMode | str) -> PermissionMode:
+    """Normalize a PermissionMode enum or accepted string alias."""
+    if isinstance(mode, PermissionMode):
+        return mode
+    normalized = mode.strip().lower()
+    if normalized in ("auto", "autonomous"):
+        return PermissionMode.AUTO
+    if normalized in ("manual", "approval"):
+        return PermissionMode.MANUAL
+    raise ValueError(f"Unsupported permission mode: {mode!r}. Expected 'auto' or 'manual'.")
+
+
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL_NAME = "gpt-4o"
 
@@ -287,22 +311,12 @@ def get_masked_config(cfg: AppConfig | None = None) -> dict[str, Any]:
 
 def _normalize_update_value(field_name: str, value: Any) -> tuple[Any, str]:
     """Normalize an update value into both a typed Python value and a `.env` string."""
-    if field_name == "default_mode" and isinstance(value, str):
-        lower = value.strip().lower()
-        if lower in ("minimal", "minimal_python", "codeact"):
-            enum_mode = ExecutionMode.MINIMAL_PYTHON
-            return enum_mode, enum_mode.value
-        if lower in ("guarded", "control_guarded"):
-            enum_mode = ExecutionMode.CONTROL_GUARDED
-            return enum_mode, enum_mode.value
-    if field_name == "default_permission_mode" and isinstance(value, str):
-        lower = value.strip().lower()
-        if lower in ("auto", "autonomous"):
-            enum_perm = PermissionMode.AUTO
-            return enum_perm, enum_perm.value
-        if lower in ("manual", "approval"):
-            enum_perm = PermissionMode.MANUAL
-            return enum_perm, enum_perm.value
+    if field_name == "default_mode" and isinstance(value, (ExecutionMode, str)):
+        enum_mode = coerce_execution_mode(value)
+        return enum_mode, enum_mode.value
+    if field_name == "default_permission_mode" and isinstance(value, (PermissionMode, str)):
+        enum_perm = coerce_permission_mode(value)
+        return enum_perm, enum_perm.value
 
     if isinstance(value, StrEnum):
         return value, value.value
@@ -384,12 +398,14 @@ def update_env_config(
             written_keys.add(key_part)
 
     content = "\n".join(new_lines) + ("\n" if new_lines else "")
-    target_path.write_text(content, encoding="utf-8")
+    tmp_path = target_path.with_suffix(target_path.suffix + ".tmp")
+    tmp_path.write_text(content, encoding="utf-8")
     if os.name == "posix":
         try:
-            target_path.chmod(0o600)
+            tmp_path.chmod(0o600)
         except OSError:
             pass
+    os.replace(tmp_path, target_path)
 
     # Reload from the target env file while applying explicit updated overrides so callers
     # see the updated values immediately even if older env vars exist in the shell.
