@@ -43,6 +43,9 @@ jobs:
       - name: Run mypy type check
         run: uv run mypy agenteverywhereflow
 
+      - name: Verify exported OpenAPI schema is up to date
+        run: uv run python scripts/export_openapi.py --check --output openapi.json
+
       - name: Verify package build, entrypoints & bundled WebUI dist
         run: |
           uv build

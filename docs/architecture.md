@@ -7,9 +7,7 @@
 - **后台窗口遮挡**：模型关注的目标窗口容易被弹窗、侧边栏或无关窗口遮挡；
 - **操作漂移**：缺少类似会议投屏的“选择分享屏幕/窗口”能力，导致 Agent 的注意力被全局无关信息分散。
 
-**AgentEverywhereFlow (AEFlow)** 将会议软件的“投屏共享（Screen-Cast Sharing）”理念引入具身智能体领域。  
-其核心公式为：
-$$\text{Embodied Target} = \text{TargetInfo}(\text{TargetType}, \text{NativeHandle}, \text{Rect}) \otimes \text{Viewport Transform}$$
+**AgentEverywhereFlow (AEFlow)** 将会议软件的“投屏共享（Screen-Cast Sharing）”理念引入具身智能体领域：通过 `TargetInfo`（目标类型、原生句柄、矩形边界）与显式视口坐标投影，将每一次感知与操作严格隔离在被选中的单个屏幕、窗口、局部区域或浏览器页面内。
 
 ---
 
@@ -17,35 +15,29 @@ $$\text{Embodied Target} = \text{TargetInfo}(\text{TargetType}, \text{NativeHand
 
 ```mermaid
 flowchart TD
-    subgraph UI["1. 目标选择与发现 (Target Discovery)"]
-        CLI["CLI: aef summon / aef list-targets"] --> Selector["TargetSelector (Rich Interactive Table)"]
-        Selector --> Target["TargetInfo (HWND / XID / DisplayID)"]
+    subgraph Discovery["1. 目标选择与发现 (Target Discovery)"]
+        CLI["CLI / SDK / REST API"] --> Selector["TargetSelector & Capturer"]
+        Selector --> Target["TargetInfo (Display / Window / Region / CDP)"]
     end
 
-    subgraph Perception["2. 视口捕获与变换 (Viewport Engine)"]
-        Target --> CapturerRouter{"操作系统分发"}
-        CapturerRouter -->|Windows| WinCap["WindowsCapturer (PrintWindow / DWM / DPI-v2)"]
-        CapturerRouter -->|Linux| LinCap["LinuxCapturer (Xlib XGetImage / mss fallback)"]
-        CapturerRouter -->|macOS| MacCap["MacCapturer (Quartz / AppKit)"]
-        WinCap --> ViewportImg["Target-Relative Viewport Image (WxH)"]
-        LinCap --> ViewportImg
-        MacCap --> ViewportImg
+    subgraph Perception["2. 视口捕获与契约 (Viewport & Resolution Contract)"]
+        Target --> CapturerRouter{"捕获后端"}
+        CapturerRouter -->|OS| OSCap["Windows / Linux X11 / macOS Quartz"]
+        CapturerRouter -->|Browser| CDPCap["CDP Page.captureScreenshot"]
+        OSCap --> ViewportImg["Target-Relative Viewport Image (W_img x H_img)"]
+        CDPCap --> ViewportImg
+        ViewportImg --> VLM["Multimodal VLM (OpenAI-Compatible)"]
     end
 
-    subgraph Calibration["3. 空间标定与视觉流水线 (Vision Pipeline)"]
-        ViewportImg --> CalibContract["Resolution Contract: (0,0) -> (W,H)"]
-        CalibContract --> GridOverlay["Optional Grid Overlay & SoM Clusters"]
-        GridOverlay --> VLM["Vision-Language Planner (GPT-4o, Claude 3.5, Qwen2-VL)"]
-    end
-
-    subgraph Execution["4. 双模式执行驱动 (Dual-Mode Engine)"]
-        VLM --> DecisionRouter{"执行协议解析"}
-        DecisionRouter -->|CodeAct| REPL["Python REPL Sandbox (click, type, press, wait)"]
-        DecisionRouter -->|Guarded| GuardedEngine["JSON Schema Guarded Engine (Safe Intercepts)"]
-        REPL --> Projector["CoordinateProjector (Local -> Screen / Window)"]
-        GuardedEngine --> Projector
-        Projector --> Driver["InputDriver (Win32 SendInput / X11 XSendEvent)"]
-        Driver --> HitTest["Recursive Child Hit-Testing (_find_x11_child_at)"]
+    subgraph Execution["3. 双模式引擎与统一执行边界 (Unified ActionBackend)"]
+        VLM --> DecisionRouter{"执行模式"}
+        DecisionRouter -->|Minimal| REPL["PythonReplEngine (AST + Safe Builtins Sandbox)"]
+        DecisionRouter -->|Guarded| GuardedEngine["GuardedActionEngine (JSON Schema + Approver)"]
+        REPL --> Backend["ActionBackend (Single Execution Boundary)"]
+        GuardedEngine --> Backend
+        Workflow["WorkflowRunner (Zero-LLM Replay)"] --> Backend
+        Backend -->|OS Target| OSBackend["OSGuiBackend -> CoordinateProjector -> OS Driver"]
+        Backend -->|CDP Target| CDPBackend["CDPActionBackend -> Chrome DevTools Protocol"]
     end
 ```
 
@@ -54,28 +46,28 @@ flowchart TD
 ## 3. 关键子系统详解
 
 ### 3.1 视口捕获与发现引擎 (`capturer/`)
-- **Windows 原生 DWM / PrintWindow 机制**：
+- **Windows 原生 DWM / PrintWindow 机制 (`capturer/windows.py`)**：
   - 调用 `win32gui.GetWindowRect` 与 DWM 属性 `DWMWA_EXTENDED_FRAME_BOUNDS`，过滤掉系统隐形窗口（`DWMWA_CLOAKED`）与空标题句柄；
-  - 针对 Windows 10/11，默认采用 `PW_RENDERFULLCONTENT` 标志执行 `PrintWindow`，无需将目标窗口强制拉到顶层即可获取清晰的后台独立渲染内容。
-  - 原生支持 **Per-Monitor DPI Aware v2**，规避高分屏（125%、150%、200%）下的缩放模糊与像素位置偏斜。
-- **Linux X11 原生 Drawable 机制**：
-  - 通过 `python-xlib` 的 `display.create_resource_object("window", wid)` 直接调用 X11 协议获取指定窗口的图像数据 (`get_image`)；
-  - 绕过了在现代 rootless XWayland / WSLg 架构下截取 Root Window 返回黑屏或 `-32768` 异常坐标的底层限制。
+  - 默认采用 `PW_RENDERFULLCONTENT` 执行 `PrintWindow`，无需将目标窗口强制拉到顶层即可捕获独立内容，并启用 Per-Monitor DPI Aware v2。
+- **Linux X11 原生 Drawable 机制 (`capturer/linux.py`)**：
+  - 通过 `python-xlib` 获取目标窗口原始图像，规避 rootless XWayland / WSLg 环境下直接截取 Root Window 导致的黑屏或偏移。
+- **macOS Quartz / AppKit 机制 (`capturer/macos.py`)**：
+  - 基于 `CGWindowListCopyWindowInfo` 与 `CGWindowListCreateImage` 枚举并隔离捕获指定窗口。
 
-### 3.2 递归控件命中测试 (`actions/driver.py`)
-在 Linux X11 体系中，直接向顶层主窗口句柄发送 `ButtonPress`/`ButtonRelease` 事件时，若主窗口未显式向子组件传播事件，输入通常会被静默丢弃。  
-AEFlow 实现了基于 X11 树状结构的深度递归命中检测算法：
+### 3.2 统一执行边界与平台驱动 (`actions/backend.py`, `actions/drivers/`)
+所有执行入口（`PythonReplEngine`、`GuardedActionEngine`、`ChatSession`、`WorkflowRunner`）都通过单一 `ActionBackend` 抽象分发动作：
+- **`OSGuiBackend`**：将局部视口坐标经 `CoordinateProjector` 投影后交由平台原生驱动（`actions/drivers/win32.py`、`actions/drivers/x11.py`、`actions/drivers/macos.py`）执行。其中 Linux X11 驱动内置递归子控件命中检测（`find_x11_child_at`），可将鼠标事件直接送达 Tkinter/Qt/GTK 叶子控件。
+- **`CDPActionBackend`**：通过 WebSocket 向 Chromium DevTools Protocol 直接派发 CSS 视口级鼠标、键盘与滚轮事件，实现零焦点抢占后台操作。
 
-```python
-def _find_x11_child_at(self, d, parent_win, rel_x: int, rel_y: int):
-    # 逐层向下递归 query_tree，计算相对 offset，准确定位接收鼠标事件的最底层子控件 XID
-    ...
-```
-该机制保证了对于 Tkinter、Qt、GTK 或复杂原生窗口中的按钮、输入框、复选框等子控件，事件能 100% 被目标组件接收。
+### 3.3 视口几何投影与显式坐标模式 (`actions/coords.py`)
+`CoordinateProjector` 根据显式 `CoordinateMode`（默认 `PIXEL`，可选 `RATIO` `[0.0, 1.0]` 与 `NORMALIZED_1000` `[0, 1000]`）和 DPI/Retina 截图比例完成局部到全局坐标变换：
 
-### 3.3 视口几何投影 (`actions/coords.py`)
-`CoordinateProjector` 建立局部视口坐标到操作系统全局坐标的数学映射：
-- 对于 `DISPLAY` 目标：
-  $$X_{\text{screen}} = X_{\text{display}} + x_{\text{local}}, \quad Y_{\text{screen}} = Y_{\text{display}} + y_{\text{local}}$$
-- 对于 `WINDOW` 目标：
-  支持直接将局部偏移量 `(x, y)` 传递给窗口专属事件驱动，或者投影为全局绝对像素点以驱动通用的底层驱动。
+1. **解析局部坐标 `(x_px, y_px)`**：
+   - `PIXEL`：直接使用传入像素坐标，彻底消除 `(1, 1)` 被误判为归一化比例的歧义；
+   - `RATIO`：按目标或截图宽高缩放（`x * W`）；
+   - `NORMALIZED_1000`：按千分比缩放（`x / 1000 * W`）。
+2. **DPI / Retina 缩放补偿与视口偏移投影**：
+   当传入捕获图像尺寸 `(W_img, H_img)` 时，先映射至逻辑目标框 `(W_target, H_target)`：
+   $$x_{\text{logical}} = x_{\text{px}} \times \frac{W_{\text{target}}}{W_{\text{img}}}, \quad y_{\text{logical}} = y_{\text{px}} \times \frac{H_{\text{target}}}{H_{\text{img}}}$$
+   再叠加目标视口左上角偏移 `(X_target, Y_target)` 得到系统全局坐标：
+   $$X_{\text{screen}} = X_{\text{target}} + \text{clamp}(x_{\text{logical}}, 0, W_{\text{target}} - 1), \quad Y_{\text{screen}} = Y_{\text{target}} + \text{clamp}(y_{\text{logical}}, 0, H_{\text{target}} - 1)$$

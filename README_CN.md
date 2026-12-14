@@ -31,10 +31,11 @@
 ## ✨ 核心特性
 
 - **投屏级视口选择器 (Screen-Cast Target Picker)**：像在腾讯会议/Zoom 中发起屏幕共享一样，将智能体精准绑定至任意物理显示器（`display:1`）或独立应用窗口（`window:0x...`），彻底消除全屏背景噪音与多屏负坐标畸变。
-- **严格 `(0,0) -> (W,H)` 空间分辨率契约**：每个捕获视口均严格归一化为局部像素空间 `(0, 0) -> (width, height)`，内置可选坐标标尺、Set-of-Mark (SoM) 视觉标记以及 Windows DPI-v2 / X11 递归子控件命中测试。
-- **双模式执行引擎 (Dual-Mode Execution)**：
-  - **极简模式 (Minimal CodeAct REPL)**：在受限沙箱中单轮链式编排并执行 Python 动作代码（`click`, `type_text`, `press`, `hotkey`, `wait`, `switch_to`）。
-  - **受控模式 (Guarded JSON Schema)**：严格的原子动作 Schema 校验，配合高危操作拦截器与人机确认门禁（`manual` 审批流）。
+- **严格 `(0,0) -> (W,H)` 空间分辨率契约**：所有视口坐标经 `CoordinateProjector` 按显式 `CoordinateMode`（`PIXEL`、`RATIO`、`NORMALIZED_1000`）与 DPI 缩放补偿精准投影，配合 Windows DPI-v2 与 X11 递归子控件命中测试。
+- **统一 `ActionBackend` 与双模式执行引擎**：
+  - **极简模式 (Minimal CodeAct REPL)**：在 AST 校验 + 受限内置函数白名单沙箱中单轮链式执行 Python 动作代码（`click`, `type_text`, `press`, `hotkey`, `wait`, `switch_to`）。
+  - **受控模式 (Guarded JSON Schema)**：严格的原子动作 Schema 校验，配合高危操作拦截器与可注入 `Approver` / 人工审批门禁（`manual`）。
+  - 双引擎、多轮会话与工作流重放共享同一 `ActionBackend` 执行边界（原生桌面 `OSGuiBackend` 与浏览器无头 `CDPActionBackend`）。
 - **标准 HTTP/WebSocket 服务 (`aef serve`) + 独立前端套件**：无头 FastAPI 守护进程实时推送思维链 (CoT)、动作提议与隔离视口画面，无缝对接官方前端仓库 **[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)**（内嵌 WebUI 控制台 + Tauri v2 轻量桌面端）。
 - **一键导出 Python/YAML 工作流与确定性重放**：自动录制成功执行的会话轨迹，一键导出为零大模型开销的独立 Python 脚本或声明式 YAML 工作流（`aef workflow play`）。
 - **跨窗口协同与纯后台无感隔离**：支持单会话同时绑定多个应用窗口协同操作（`aef chat -t "Chrome,Excel"`），并提供 Windows 虚拟显示器 (VDD) 与 Docker + Xvfb 无头容器方案。
@@ -119,7 +120,7 @@ res = agent.do("打开设置页面并切换深色模式")
 # 1. 创建绑定至指定应用窗口或显示器的隔离视口会话
 curl -X POST http://127.0.0.1:8000/api/v1/sessions \
   -H "Content-Type: application/json" \
-  -d '{"target_id": "window:0x3400012", "mode": "minimal_python", "permission_mode": "auto"}'
+  -d '{"target_id": "window:0x3400012", "mode": "minimal", "permission_mode": "auto"}'
 
 # 2. 将已录制的会话轨迹导出为声明式 YAML 工作流（或指定 format=python 导出独立脚本）
 curl "http://127.0.0.1:8000/api/v1/sessions/session-abcd-1234/export?format=yaml"
@@ -136,22 +137,22 @@ curl -X POST http://127.0.0.1:8000/api/v1/workflows/run \
 
 ```mermaid
 flowchart LR
-    Target["投屏目标选择<br/>(显示器 / 应用窗口)"] --> Capture["原生视口捕获<br/>(Win32 DWM / X11 / MSS)"]
-    Capture --> Calib["分辨率空间契约<br/>(0,0) -> (W,H) + SoM"]
+    Target["投屏目标选择<br/>(显示器 / 窗口 / CDP)"] --> Capture["原生视口捕获<br/>(Win32 DWM / X11 / Quartz / CDP)"]
+    Capture --> Calib["分辨率空间契约<br/>(0,0) -> (W,H)"]
     Calib --> VLM["多模态大模型<br/>(GPT-4o / Claude / DeepSeek)"]
     VLM --> Engine{"双模式执行引擎"}
-    Engine -->|Minimal| REPL["CodeAct Python 沙箱"]
-    Engine -->|Guarded| Guard["JSON Schema + 人工审批门禁"]
-    REPL --> Driver["坐标投影与系统驱动<br/>(SendInput / XSendEvent)"]
-    Guard --> Driver
+    Engine -->|Minimal| REPL["沙箱 CodeAct Python REPL"]
+    Engine -->|Guarded| Guard["JSON Schema + Approver 审批门禁"]
+    REPL --> Backend["ActionBackend 与坐标投影<br/>(OSGuiBackend / CDPActionBackend)"]
+    Guard --> Backend
 ```
 
 ### 深入文档与生态
 
-- **官方 UI 伴侣套件**：**[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)** —— 集成内嵌 React 19 + Tailwind v4 WebUI 工作台与轻量级 Tauri v2 桌面启动器（`AEFlow Desktop`），支持全局热键唤起、可视化选窗/框选、实时视口 HUD、思维链流式展示、人工审批门禁与一键脚本导出。
+- **官方 UI 伴侣套件**：**[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)** —— 集成内嵌 React 19 + Tailwind v4 WebUI 工作台与轻量级 Tauri v2 桌面启动器（`AEFlow Desktop`），与后端导出的 [`openapi.json`](openapi.json) 契约强类型同步。
 - **技术专题文档 (`docs/`)**：
-  - [核心架构与坐标投影契约](docs/architecture.md) · [视觉标定与 SoM 流水线](docs/vision_and_som.md)
-  - [双模式执行引擎详解](docs/dual_mode_engine.md) · [多轮对话与权限安全门禁](docs/dialogue_and_permission.md)
-  - [跨窗口协同与工作流重放](docs/multi_target_and_workflow.md) · [WebUI 与 REST/WS 接口规范](docs/webui_and_integration.md)
-  - [纯后台无感运行与无头隔离指南 (Windows VDD & Docker Xvfb)](docs/headless_guide.md) · [端到端基准测试集](benchmarks/README.md)
+  - [核心架构与坐标投影契约](docs/architecture.md) · [双模式执行引擎详解](docs/dual_mode_engine.md)
+  - [多轮对话与权限安全门禁](docs/dialogue_and_permission.md) · [跨窗口协同与工作流重放](docs/multi_target_and_workflow.md)
+  - [WebUI 与 REST/WS 接口规范](docs/webui_and_integration.md) · [纯后台无感运行与无头隔离指南 (CDP / VDD / Docker Xvfb)](docs/headless_guide.md)
+  - [端到端基准测试集](benchmarks/README.md)
 - **贡献与开源协议**：请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md) 与 [MIT 许可证](LICENSE)。

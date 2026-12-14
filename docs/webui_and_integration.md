@@ -32,9 +32,9 @@ flowchart LR
     end
 
     subgraph EngineLayer["执行与感知引擎 (Engine Tier)"]
-        Capturer["ViewportCapturer (MSS / Xlib / Win32)"]
-        Driver["ActionDriver (X11 XSendEvent / Win32 SendInput)"]
-        VLM["VLM Client (OpenAI SDK / DeepSeek / Claude)"]
+        Capturer["ViewportCapturer (MSS / Xlib / Win32 / Quartz)"]
+        Backend["ActionBackend (OSGuiBackend / CDPActionBackend)"]
+        VLM["VLM Client (OpenAI-Compatible)"]
     end
 
     WebUI <-->|REST & WebSocket| Router
@@ -42,7 +42,7 @@ flowchart LR
     ExtAPI <-->|REST| Router
     Router --> SessionMgr
     SessionMgr --> Gate
-    Gate --> Driver
+    Gate --> Backend
     SessionMgr --> Capturer
     SessionMgr --> VLM
 ```
@@ -65,12 +65,14 @@ uv run aef serve --host 127.0.0.1 --port 8000
 
 ## 3. REST API 规格速查
 
-基础 URL: `http://127.0.0.1:8000/api/v1`
+基础 URL: `http://127.0.0.1:8000/api/v1`（完整强类型契约以仓库根目录 [`openapi.json`](../openapi.json) 与实时 `/docs` 为单一事实来源）。
 
-### 3.1 基础与健康探测
+### 3.1 基础、配置与全局事件
 - **`GET /health`**
-  - **响应**：`{"status": "ok", "version": "0.1.5", "active_sessions": 1}`
+  - **响应**：`{"status": "ok", "version": "0.2.1rc1", "active_sessions": 1}`
   - **说明**：用于检测后端服务在线状态与已安装版本。
+- **`GET /config`** / **`PATCH /config`**：读取（API Key 掩码）或热更新模型服务商与执行配置。
+- **`GET /events`**：全局 SSE 事件流（会话创建/删除等系统级状态变化）。
 
 ### 3.2 目标视口探测 (Target Discovery)
 - **`GET /targets`**
@@ -91,6 +93,10 @@ uv run aef serve --host 127.0.0.1 --port 8000
       }
     ]
     ```
+- **`GET /targets/cdp`**：探测本机 Chrome/Edge Remote Debugging 页面目标。
+- **`GET /targets/at-point`**：根据物理屏幕坐标 `(x, y)` 拾取窗口目标（供桌面端可视化选窗器使用）。
+- **`GET /targets/{target_id}/thumbnail`**：获取目标窗口/显示器的缩略图预览。
+- **`POST /targets/{target_id}/move`**：将目标窗口迁移至指定物理或虚拟显示器。
 
 ### 3.3 会话生命周期管理 (Session Lifecycle)
 - **`POST /sessions`**
@@ -98,7 +104,7 @@ uv run aef serve --host 127.0.0.1 --port 8000
     ```json
     {
       "target_id": "window:0x3400012",
-      "mode": "minimal_python",
+      "mode": "minimal",
       "permission_mode": "auto",
       "session_id": null
     }
@@ -106,8 +112,11 @@ uv run aef serve --host 127.0.0.1 --port 8000
   - **响应**：返回创建完成的 `session_id`、绑定目标视口元数据与初始生命周期状态。
 - **`GET /sessions`**：列出所有活跃会话列表及各会话当前状态。
 - **`GET /sessions/{session_id}`**：获取会话详细状态，包括当前是否处在等待人工审批状态（`pending_approval`）。
+- **`POST /sessions/{session_id}/target`**：动态切换会话绑定的目标视口。
+- **`GET /sessions/{session_id}/export?format=yaml|python|json`**：导出已录制的会话轨迹。
 - **`POST /sessions/{session_id}/reset`**：清除当前会话历史上下文（保留视口绑定）。
 - **`DELETE /sessions/{session_id}`**：安全关闭会话并清理临时资源。
+- **`POST /workflows/run`**：对已有会话或工作流定义执行 `dry_run` 校验或零 LLM 确定性重放。
 
 ### 3.4 交互与指令执行
 - **`POST /sessions/{session_id}/message`**

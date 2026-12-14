@@ -20,7 +20,7 @@
 | **主要方法** | `click(x, y)`, `type_text()`, `press()`, `wait()`, `hotkey()` | `{"action": "click", "x": 100, "y": 200}`, `{"action": "type", ...}` |
 | **执行载体** | 受限沙箱 Python REPL (`agenteverywhereflow.engine.python_repl`) | 状态机分发器 (`agenteverywhereflow.engine.guarded`) |
 | **执行延迟** | 极低（单次网络调用即可完成多个顺序原子动作） | 确定（严格逐动作用例流转与检查） |
-| **安全机制** | 限制内置函数，禁用危险 `os`/`sys` 挂钩 | 敏感动作拦截器、人机确认门禁 (`require_human_confirmation`) |
+| **安全机制** | AST 静态校验 + 受限 `__builtins__` 白名单沙箱（拦截 `import`、双下划线逃逸与文件/进程访问） | 敏感动作拦截器、可注入 `Approver` 回调（无头模式默认 fail-closed `deny_all_approver`，终端支持 `terminal_confirm_approver`） |
 | **适用场景** | 快速原型、日常网页搜索、高频连续点击表单填写 | 金融交易、企业办公敏感系统、生产运维管控 |
 
 ---
@@ -59,7 +59,7 @@
 ```json
 {
   "action": "scroll",
-  "delta": -3
+  "amount": -3
 }
 ```
 

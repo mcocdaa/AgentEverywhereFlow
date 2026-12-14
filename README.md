@@ -31,10 +31,11 @@ Screen-cast style viewport isolation & CodeAct execution engine for embodied des
 ## ✨ Highlights
 
 - **Screen-Cast Target Picker**: Bind agents to any physical monitor (`display:1`) or individual application window (`window:0x...`) just like sharing a screen in Zoom—eliminating background noise and multi-monitor coordinate distortion.
-- **Explicit `(0,0) -> (W,H)` Coordinate Contract**: Every captured viewport is normalized to its local pixel space `(0, 0) -> (width, height)` with optional coordinate rulers, Set-of-Mark (SoM) overlays, and Per-Monitor DPI-v2 / X11 child hit-testing.
-- **Dual-Mode Execution Engine**:
-  - **Minimal Mode (CodeAct REPL)**: High-throughput Python action chaining (`click`, `type_text`, `press`, `hotkey`, `wait`, `switch_to`) in a restricted sandbox.
-  - **Guarded Mode (JSON Schema)**: Deterministic atomic action validation with policy interceptors and human-in-the-loop (`manual`) approval gates.
+- **Explicit `(0,0) -> (W,H)` Coordinate Contract**: Every captured viewport is projected through `CoordinateProjector` under an explicit `CoordinateMode` (`PIXEL`, `RATIO`, `NORMALIZED_1000`) with DPI/Retina scaling compensation and Per-Monitor DPI-v2 / X11 child hit-testing.
+- **Unified `ActionBackend` & Dual-Mode Execution Engine**:
+  - **Minimal Mode (CodeAct REPL)**: High-throughput Python action chaining (`click`, `type_text`, `press`, `hotkey`, `wait`, `switch_to`) inside an AST-validated, restricted-builtins sandbox.
+  - **Guarded Mode (JSON Schema)**: Deterministic atomic action validation with policy interceptors and pluggable `Approver` / human-in-the-loop (`manual`) approval gates.
+  - Both engines, sessions, and workflow replay share a single `ActionBackend` boundary (`OSGuiBackend` for native OS targets and `CDPActionBackend` for Chromium/Electron pages).
 - **Canonical HTTP/WebSocket API (`aef serve`) + Standalone UI Suite**: Headless FastAPI daemon streaming real-time reasoning, action proposals, and isolated viewport frames to **[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)** (embedded WebUI Studio + Tauri v2 Desktop Launcher).
 - **One-Click Session-to-Python/YAML Workflow Export**: Record successful agent trajectories and export them to zero-LLM Python scripts or declarative YAML workflows for deterministic replay (`aef workflow play`).
 - **Multi-Target & Zero-Disturbance Headless Isolation**: Coordinate tasks across multiple bound windows (`aef chat -t "Chrome,Excel"`) or run completely silently via Windows Virtual Display Driver (VDD) and Docker + Xvfb containers.
@@ -119,7 +120,7 @@ When `aef serve --port 8000` is running, external orchestrators, CI pipelines, a
 # 1. Create a viewport-isolated session bound to a target window or display
 curl -X POST http://127.0.0.1:8000/api/v1/sessions \
   -H "Content-Type: application/json" \
-  -d '{"target_id": "window:0x3400012", "mode": "minimal_python", "permission_mode": "auto"}'
+  -d '{"target_id": "window:0x3400012", "mode": "minimal", "permission_mode": "auto"}'
 
 # 2. Export the recorded session trajectory as a deterministic YAML workflow (or format=python)
 curl "http://127.0.0.1:8000/api/v1/sessions/session-abcd-1234/export?format=yaml"
@@ -136,22 +137,22 @@ curl -X POST http://127.0.0.1:8000/api/v1/workflows/run \
 
 ```mermaid
 flowchart LR
-    Target["Target Picker<br/>(Display / Window)"] --> Capture["Viewport Capturer<br/>(Win32 DWM / X11 / MSS)"]
-    Capture --> Calib["Resolution Contract<br/>(0,0) -> (W,H) + SoM"]
+    Target["Target Picker<br/>(Display / Window / CDP)"] --> Capture["Viewport Capturer<br/>(Win32 DWM / X11 / Quartz / CDP)"]
+    Capture --> Calib["Resolution Contract<br/>(0,0) -> (W,H)"]
     Calib --> VLM["Multimodal VLM<br/>(GPT-4o / Claude / DeepSeek)"]
     VLM --> Engine{"Dual-Mode Engine"}
-    Engine -->|Minimal| REPL["CodeAct Python REPL"]
-    Engine -->|Guarded| Guard["JSON Schema + Approval Gate"]
-    REPL --> Driver["Projector & Native Driver<br/>(SendInput / XSendEvent)"]
-    Guard --> Driver
+    Engine -->|Minimal| REPL["Sandboxed CodeAct REPL"]
+    Engine -->|Guarded| Guard["JSON Schema + Approver Gate"]
+    REPL --> Backend["ActionBackend + CoordinateProjector<br/>(OSGuiBackend / CDPActionBackend)"]
+    Guard --> Backend
 ```
 
 ### Documentation & Ecosystem
 
-- **Companion UI Suite**: **[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)** — embedded React 19 + Tailwind v4 WebUI Studio and lightweight Tauri v2 Desktop Launcher (`AEFlow Desktop`) with global hotkey summon, visual window/region picker, CoT stream, approval gate, and 1-click script export.
+- **Companion UI Suite**: **[AgentEverywhereFlow-UI](https://github.com/mcocdaa/AgentEverywhereFlow-UI)** — embedded React 19 + Tailwind v4 WebUI Studio and lightweight Tauri v2 Desktop Launcher (`AEFlow Desktop`), typed against the exported [`openapi.json`](openapi.json) contract.
 - **Technical Guides (`docs/`)**:
-  - [Architecture & Coordinate Projection](docs/architecture.md) · [Vision Pipeline & SoM Calibration](docs/vision_and_som.md)
-  - [Dual-Mode Execution Engine](docs/dual_mode_engine.md) · [Dialogue & Permission Gate](docs/dialogue_and_permission.md)
-  - [Multi-Target & Workflow Replay](docs/multi_target_and_workflow.md) · [WebUI & REST/WS API Spec](docs/webui_and_integration.md)
-  - [Headless Isolation Guide (Windows VDD & Docker Xvfb)](docs/headless_guide.md) · [Benchmarks](benchmarks/README.md)
+  - [Architecture & Coordinate Projection](docs/architecture.md) · [Dual-Mode Execution Engine](docs/dual_mode_engine.md)
+  - [Dialogue & Permission Gate](docs/dialogue_and_permission.md) · [Multi-Target & Workflow Replay](docs/multi_target_and_workflow.md)
+  - [WebUI & REST/WS API Spec](docs/webui_and_integration.md) · [Headless Isolation Guide (CDP, VDD & Docker Xvfb)](docs/headless_guide.md)
+  - [Benchmarks](benchmarks/README.md)
 - **Contributing & License**: See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), and [MIT License](LICENSE).

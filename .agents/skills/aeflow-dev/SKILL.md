@@ -1,118 +1,90 @@
 ---
 name: aeflow-dev
 description: >-
-  Complete operational procedures, development workflows, debugging runbooks, and architectural invariants for AgentEverywhereFlow (AEFlow) - including CLI commands (aef summon/run/chat/serve/workflow/update), viewport isolation contracts, WebUI integration, multi-target coordination, and troubleshooting.
+  Operational procedures, CLI/WebUI runbooks, and platform debugging guides for AgentEverywhereFlow (AEFlow) and AgentEverywhereFlow-UI — covering `aef` commands, OpenAPI schema sync, X11/Xvfb headless testing, Win32 DPI-v2, and REST/WebSocket integration.
 ---
 
-# AgentEverywhereFlow (AEFlow) Development & Operations Runbook
+# AgentEverywhereFlow (AEFlow) Operational Runbook
 
-This skill equips coding agents with end-to-end knowledge and runbooks for developing, running, debugging, and testing **AgentEverywhereFlow (AEFlow)** and its companion **AgentEverywhereFlow-UI** (WebUI Studio + Tauri v2 Desktop Launcher).
-
----
-
-## 1. Core Architectural Invariants (不可破坏的契约)
-
-1. **视口隔离 (Viewport Isolation)**:
-   - **绝不**直接使用全局屏幕物理坐标作为操作目标。
-   - 所有感知输入和执行输出基于 `TargetInfo`（`x, y, width, height`，`native_handle`）。
-   - 截图左上角严格为 `(0, 0)`，右下角严格为 `(width, height)`。
-   - 坐标由 `CoordinateProjector` 负责在视口局部坐标系与物理操作系统坐标系之间进行精准映射。
-2. **分层执行双引擎 (Dual-Mode Execution)**:
-   - **Minimal Mode (CodeAct)**: 生成轻量 Python 代码块并在受控 REPL 中执行（`click(x, y)`, `type_text()`, `press()`, `wait()`, `hotkey()`）。
-   - **Guarded Mode**: 返回结构化 JSON 工具调用（`{"action": "click", "params": {...}}`），经过安全策略过滤和人工审批门禁后执行。
-3. **无头核心与独立客户端完全解耦**:
-   - `AgentEverywhereFlow` 核心库绝不引入 Electron、Qt 或 Node 等重型 GUI 依赖，通过 `aef serve` 输出标准 REST 与 WebSocket 接口。
-   - `AgentEverywhereFlow-UI` 为纯独立前端仓库（根目录为 React 19 + TypeScript + Vite + Tailwind CSS v4 WebUI Studio，`desktop/` 为 Tauri v2 桌面伴侣）。
-4. **仓库整洁性**:
-   - 严禁在仓库根目录下堆放测试脚本或临时截图。临时产物必须生成在 `.aef_cache/` 或系统临时目录中。
+Core architectural invariants and repository layout live in [`AGENTS.md`](../../../AGENTS.md). This runbook covers day-to-day commands, verification, and platform debugging.
 
 ---
 
-## 2. Essential Commands Cheatsheet
+## 1. Essential Commands Cheatsheet
 
-### 2.1 Backend / CLI Commands
+### 1.1 Backend & CLI Commands
 
-| 操作 | 命令 | 说明 |
+| Operation | Command | Notes |
 | :--- | :--- | :--- |
-| **交互式投屏召唤** | `uv run aef summon` | 终端交互式列表选择物理屏幕或窗口进行投屏 |
-| **单任务执行** | `uv run aef run --target "Chrome" --task "..."` | 按窗口标题关键字或句柄执行任务 |
-| **一键启动 WebUI** | `uv run aef ui` | **零配置**直接在浏览器打开 WebUI Studio 控制台（免 Node.js/免 clone，自适应空闲端口） |
-| **常驻对话服务** | `uv run aef serve --host 127.0.0.1 --port 8000` | 启动 FastAPI + WebSocket 后台服务（Swagger: `/docs`，内嵌 WebUI） |
-| **工作流回放** | `uv run aef workflow play ~/.aef/workflows/flow.yaml [--speed 1.5]` | **0 LLM API 调用**，自适应视口确定性快速重放 |
-| **断点续跑** | `uv run aef chat --resume latest` | 从历史会话断点继续对话 |
-| **在线自更新** | `uv run aef update` | 自动检查并升级至最新 GitHub Release 版本 |
-| **环境与配置诊断** | `uv run aef config` / `uv run aef version` | 打印当前配置与版本信息 |
+| **Interactive setup** | `uv run aef init` | Configure provider (`OpenAI`/`DeepSeek`/`OpenRouter`/`Ollama`/Custom) into `~/.aef/.env` |
+| **Environment check** | `uv run aef doctor` | Diagnose Python, display/input backend, API keys, WebUI assets, and daemon state |
+| **Screen-cast summon** | `uv run aef summon` | Pick a monitor or window interactively and launch an agent |
+| **Single task run** | `uv run aef run --target "Chrome" --task "..."` | Run directly against a matching window title, display, or handle |
+| **Multi-target chat** | `uv run aef chat --target "Chrome,Excel" --permission manual` | Interactive session with optional `--resume latest` |
+| **Move to display** | `uv run aef move "Chrome" --to-display 2` | Move a window onto a physical or virtual display |
+| **Session management** | `uv run aef session list` / `aef session export <id>` | Inspect or export recorded sessions to YAML/Python |
+| **Launch WebUI** | `uv run aef ui` | Start daemon on an open port and launch WebUI Studio |
+| **Daemon service** | `uv run aef serve --host 127.0.0.1 --port 8000` | Start FastAPI + WebSocket server (`/docs`, `/api/v1/...`) |
+| **Workflow replay** | `uv run aef workflow play ~/.aef/workflows/flow.yaml [--speed 1.5]` | Zero-LLM deterministic replay via `ActionBackend` |
+| **OpenAPI schema** | `uv run python scripts/export_openapi.py --output openapi.json` | Regenerate schema contract for `AgentEverywhereFlow-UI` (`--check` in CI) |
+| **Self-update** | `uv run aef update` | Check and upgrade to the latest GitHub Release |
 
-### 2.2 WebUI Commands
+### 1.2 Frontend Commands (`AgentEverywhereFlow-UI`)
 
 ```bash
 cd AgentEverywhereFlow-UI
-pnpm install       # 安装依赖
-pnpm dev           # 启动开发服务器 (http://localhost:5173)
-pnpm lint          # 静态检查 (Oxlint)
-pnpm build         # TypeScript 编译与生产打包
+pnpm install                  # Install workspace dependencies (Web Studio + @aeflow/client + Desktop)
+pnpm dev                      # Start WebUI Studio dev server (http://localhost:5173)
+pnpm lint                     # Static check (Oxlint)
+pnpm test                     # Unit & OpenAPI contract tests (Vitest)
+pnpm build                    # Build WebUI Studio bundle
+pnpm --filter aeflow-desktop build  # Build Tauri desktop frontend
 ```
 
 ---
 
-## 3. Verification & Testing Runbook
+## 2. Verification Pipeline
 
-在提交代码前，必须执行以下测试与质量自检流水线：
+Run before committing changes in `AgentEverywhereFlow`:
 
 ```bash
-# 1. 运行核心单元测试
 uv run pytest tests/ -v
-
-# 2. Linux 无头 X11 虚拟显示器测试（模拟真实 X11 环境）
 xvfb-run -a uv run pytest tests/ -v
-
-# 3. 运行端到端自动化高保真基准测试集
-uv run python -m benchmarks.bench_suite
-
-# 4. 代码质量与导入排序检查
 uv run ruff check .
 uv run ruff format --check .
-
-# 5. 类型静态检查
 uv run mypy agenteverywhereflow
+uv run python scripts/export_openapi.py --check --output openapi.json
 ```
 
 ---
 
-## 4. Common Troubleshooting Runbooks
+## 3. Platform Troubleshooting Runbooks
 
-### 4.1 Linux X11 权限与无头测试
-- **现象**: `Xlib.error.DisplayNameError: Bad display name ""`
-- **原因**: 运行在无物理显示器环境（如 CI 或 SSH 会话）缺少 `$DISPLAY`。
-- **方案**:
-  - 安装虚拟帧缓冲：`sudo apt-get install -y xvfb`
-  - 使用 `xvfb-run -a <command>` 执行，自动分配虚拟 X 服务器。
+### 3.1 Linux X11 Headless Testing
+- **Symptom**: `Xlib.error.DisplayNameError: Bad display name ""`
+- **Cause**: Missing `$DISPLAY` in CI or SSH sessions.
+- **Fix**: Install `xvfb` (`sudo apt-get install -y xvfb`) and run `xvfb-run -a uv run pytest tests/ -v`.
 
-### 4.2 Windows DPI-v2 与非客户区缩放
-- **现象**: 鼠标点击位置存在微小像素偏差（偏离 20~40px）。
-- **方案**:
-  - 确保初始化时激活了 Per-Monitor DPI-v2 感知（`ctypes.windll.shcore.SetProcessDpiAwareness(2)`）。
-  - 针对 Windows 10/11 阴影边框，优先使用 `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` 获取真实绘制矩形。
+### 3.2 Windows DPI-v2 & Shadow Frame Offset
+- **Symptom**: Clicks land 20–40 px off target on HiDPI monitors.
+- **Fix**: Ensure Per-Monitor DPI-v2 awareness (`SetProcessDpiAwareness(2)`) is initialized and prefer `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` for true visible bounds. Always pass `image_size` to `CoordinateProjector` so HiDPI image-to-logical scaling is exact.
 
-### 4.3 Windows 控制台 GBK 解码异常
-- **现象**: `UnicodeDecodeError: 'gbk' codec can't decode byte 0x...`
-- **方案**:
-  - 所有 subprocess 调用必须显式指定 `encoding="utf-8", errors="replace"`。
+### 3.3 Windows Console GBK Encoding
+- **Symptom**: `UnicodeDecodeError: 'gbk' codec can't decode byte 0x...`
+- **Fix**: Specify `encoding="utf-8", errors="replace"` on all subprocess calls.
 
-### 4.4 子控件递归命中检测
-- **现象**: 在 Linux X11 下点击窗口有效，但内部嵌入式子按钮（如 Chrome 标签栏按钮、QT 按钮）未触发点击。
-- **方案**:
-  - `ActionDriver._find_x11_child_at` 会自顶向下递归检测最底层可见叶子节点 XID，并向该 XID 发送 `ButtonPress`/`ButtonRelease`，最后刷新事件队列 `display.sync()`。
+### 3.4 Linux X11 Child Widget Hit-Testing
+- **Symptom**: Clicking a top-level X11 window fails to trigger nested buttons (Qt/GTK/Tkinter).
+- **Fix**: `actions/drivers/x11.py` recursively queries child windows (`find_x11_child_at`) and dispatches `ButtonPress`/`ButtonRelease` directly to the leaf drawable followed by `display.sync()`.
 
 ---
 
-## 5. WebUI & REST/WebSocket Integration Protocol
+## 4. REST / WebSocket Protocol Quick Reference
 
-- **健康探测**: `GET /api/v1/health` -> `{"status": "ok", "version": "..."}`
-- **目标列表**: `GET /api/v1/targets` -> `[TargetInfo]`
-- **会话创建**: `POST /api/v1/sessions`
-- **视口截图**: `GET /api/v1/sessions/{id}/screenshot` -> `image/jpeg` 二进制流
-- **WebSocket 流**: `ws://127.0.0.1:8000/api/v1/sessions/{id}/ws`
-  - 监听事件: `turn_start`, `reasoning`, `action_proposed`, `approval_required`, `action_executed`, `task_completed`
-  - 发送操作: `{"action": "message", "instruction": "...", "max_steps": 50}`
-  - 审批确认: `{"action": "approval", "approved": true, "reason": null}`
+Canonical schema lives in `openapi.json` (interactive Swagger at `http://127.0.0.1:8000/docs`):
+- `GET /api/v1/health` — daemon status, version, active session count
+- `GET /api/v1/config`, `PATCH /api/v1/config` — read/update masked provider config
+- `GET /api/v1/targets`, `GET /api/v1/targets/cdp`, `GET /api/v1/targets/at-point`, `GET /api/v1/targets/{id}/thumbnail`, `POST /api/v1/targets/{id}/move`
+- `POST /api/v1/sessions`, `GET /api/v1/sessions`, `GET /api/v1/sessions/{id}`, `POST /api/v1/sessions/{id}/message`, `GET /api/v1/sessions/{id}/screenshot`, `POST /api/v1/sessions/{id}/approval`, `POST /api/v1/sessions/{id}/permission`, `POST /api/v1/sessions/{id}/target`, `GET /api/v1/sessions/{id}/export`
+- `POST /api/v1/workflows/run` — dry-run or deterministic zero-LLM replay
+- `WS /api/v1/sessions/{id}/ws` — full-duplex event stream (`turn_start`, `reasoning`, `action_proposed`, `approval_required`, `approval_resolved`, `action_executed`, `task_completed`, `error`) and control frames (`message`, `approval`, `permission`, `stop`)
