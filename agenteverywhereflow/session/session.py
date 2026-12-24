@@ -47,9 +47,6 @@ from agenteverywhereflow.session.storage import TokenUsageStats, session_storage
 
 logger = logging.getLogger(__name__)
 
-# Re-export helper aliases for existing callers/tests
-_ThinkStreamRouter = ThinkStreamRouter
-
 
 class StreamDeltaEvent(SessionEvent):
     """Ephemeral token-level streaming delta event (reasoning_delta / talk_delta)."""
