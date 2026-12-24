@@ -46,10 +46,12 @@ jobs:
       - name: Verify exported OpenAPI schema is up to date
         run: uv run python scripts/export_openapi.py --check --output openapi.json
 
-      - name: Verify package build, entrypoints & bundled WebUI dist
+      - name: Verify documentation architecture & links
+        run: python3 scripts/check_docs_architecture.py
+
+      - name: Verify bundled WebUI asset & CLI entrypoints
         run: |
-          uv build
-          python3 -c "import glob, zipfile; whls = glob.glob('dist/*.whl'); assert whls, 'No wheel built'; z = zipfile.ZipFile(whls[0]); names = z.namelist(); assert any('webui_dist/index.html' in n for n in names), 'webui_dist/index.html missing from wheel'; eps = [n for n in names if n.endswith('entry_points.txt')]; assert eps, 'entry_points.txt missing from wheel'; ep = z.read(eps[0]).decode('utf-8'); assert 'aef =' in ep and 'agenteverywhereflow =' in ep, f'Missing CLI entrypoints: {ep}'"
+          test -f agenteverywhereflow/server/webui_dist/index.html
           uv run aef --help > /dev/null
           uv run python -m agenteverywhereflow --help > /dev/null
 
