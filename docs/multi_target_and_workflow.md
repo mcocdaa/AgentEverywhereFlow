@@ -1,5 +1,7 @@
 # 跨窗口协同与工作流回放引擎指南 (Multi-Target Coordination & Workflow Replay)
 
+> Status: active | Authority: ai-derived
+
 本文档面向需要在多个应用窗口间进行协同操作，或需要录制会话动作并以**零模型 API 开销**进行确定性重放的用户与开发者。
 
 ---

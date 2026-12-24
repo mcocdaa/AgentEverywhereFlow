@@ -1,5 +1,7 @@
 # AgentEverywhereFlow (AEFlow) — 纯后台无感运行与无头隔离指南
 
+> Status: active | Authority: ai-derived
+
 本指南面向希望在**物理屏幕 100% 不受打扰、窗口不抢焦点、完全静默运行**的用户与开发者。
 
 AEFlow 提供三套系统级无头隔离方案，按侵入性与目标应用范围按需选用：

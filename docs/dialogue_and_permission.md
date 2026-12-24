@@ -1,5 +1,7 @@
 # 对话服务与权限管理体系 (Dialogue Service & Permission System)
 
+> Status: active | Authority: ai-derived
+
 AgentEverywhereFlow (AEFlow) 提供从**单次任务执行 (`aef run`)** 到**交互式多轮对话会话 (`aef chat`)** 以及**后台服务守护进程 (`aef serve`)** 的完整能力闭环，配合**全自动 / 全手动审批**双层权限安全栅栏，确保在复杂桌面交互场景下的可控性与安全性。
 
 ---

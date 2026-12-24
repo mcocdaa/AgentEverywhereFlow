@@ -1,63 +1,34 @@
 # AgentEverywhereFlow (AEFlow) — AI Agent Guide
 
-Instructions for coding agents working in **AgentEverywhereFlow**. For user docs, see [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Headless Python GUI/CDP automation core, CLI (`aef`), FastAPI/WebSocket daemon, and Python SDK. Owns target discovery, viewport-isolated capture/projection, dual-mode execution engines, permission gating, workflow replay, and the canonical `openapi.json` contract. Refuses to own GUI client frontends (`AgentEverywhereFlow-UI` lives in its own repository). For user docs, see [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Architectural Invariants
+## Navigation & Pre-Decision Gate (Read First)
 
-1. **Viewport Isolation & Explicit `CoordinateMode`**: All perception and actions stay inside `TargetInfo` (`Rect(x, y, width, height)`, `native_handle`, `TargetType`) using local `(0, 0) -> (W, H)` coordinates. `CoordinateProjector` projects coordinates under an explicit `CoordinateMode` (`PIXEL` default, `RATIO`, `NORMALIZED_1000`) with DPI scale compensation. Never pass raw global coordinates.
-2. **Single `ActionBackend` Boundary**: `PythonReplEngine`, `GuardedActionEngine`, `ChatSession`, and `WorkflowRunner` dispatch GUI/browser actions exclusively through `ActionBackend` (`OSGuiBackend` / `CDPActionBackend`). Do not import `actions.driver.driver` or `CoordinateProjector` directly in engines, sessions, or workflows.
-3. **Execution Safety**:
-   - `PythonReplEngine` enforces an AST validator (`validate_sandbox_code`) and a restricted `_SAFE_BUILTINS` allowlist (`SandboxViolationError` on imports, dunder escapes, or filesystem/process access).
-   - `GuardedActionEngine` requires an explicit `Approver` callback (defaulting to non-interactive `deny_all_approver`) so headless runs never block on stdin.
-4. **Module Layering & API Contract**: `sdk.py` must never import `cli.py` or `cli_commands/`. `openapi.json` is the single REST schema source of truth for `AgentEverywhereFlow-UI`, regenerated and verified with `scripts/export_openapi.py`.
-5. **Repo Hygiene**: Never commit temp scripts, screenshots, or host-specific paths. Keep `agenteverywhereflow/server/webui_dist/index.html` intact for wheel packaging (`ci.yml` asserts it).
+- **Decision & Doc Ledger**: [docs/README.md](docs/README.md) — **read before any design choice, contract edit, config change, or runtime refactor** (lists all `user-approved` anchors and every active doc with concrete read triggers).
+- **Parent / Umbrella Workspace Check**: Directory-based rule loaders stop at `.git`. Before cross-repo integration (`AgentEverywhereFlow-UI`), deployment, or release tasks, inspect any umbrella `AGENTS.md` via `git rev-parse --show-superproject-working-tree` (or ancestor directories).
+- **Operational Runbook Skill**: [.agents/skills/aeflow-dev/SKILL.md](.agents/skills/aeflow-dev/SKILL.md) — read before debugging OS-specific capture/input issues (X11/Xvfb, Win32 DPI-v2, macOS Quartz, GBK encoding) or executing CLI/WebUI operational procedures.
 
-## Repository Layout
+## Non-Negotiable Local Invariants
 
-```text
-AgentEverywhereFlow/
-├── agenteverywhereflow/
-│   ├── actions/       # backend.py, cdp_backend.py, coords.py, driver.py, drivers/{win32,x11,macos}.py
-│   ├── agent/         # helpers.py (shared VLM/parsing helpers), loop.py, prompts.py
-│   ├── capturer/      # base.py, windows.py, linux.py, macos.py, selector.py
-│   ├── cli.py         # Typer entrypoint (`aef`) delegating to cli_commands/
-│   ├── cli_commands/  # common.py, setup.py, chat.py, server_ui.py, session_wf.py, updater.py
-│   ├── config.py      # Pydantic AppConfig & canonical mode coercion
-│   ├── engine/        # python_repl.py (CodeAct sandbox), guarded.py (JSON + Approver)
-│   ├── runtime/       # daemon.py (shared daemon lifecycle & port checks)
-│   ├── sdk.py         # Python SDK (`aef.run`, `aef.Agent`, `aef.serve`)
-│   ├── security/      # permission.py, cdp_policy.py
-│   ├── server/        # app.py, runtime.py, schemas.py, webui.py, routes/{system,targets,sessions}.py
-│   ├── session/       # session.py, manager.py, models.py, storage.py
-│   └── workflow/      # exporter.py, models.py, runner.py
-├── scripts/           # export_openapi.py (deterministic OpenAPI schema generator/checker)
-├── openapi.json       # Exported FastAPI OpenAPI schema for AgentEverywhereFlow-UI
-├── tests/             # pytest unit, sandbox, contract, and architecture-guard tests
-├── benchmarks/        # End-to-end GUI automation benchmarks
-└── docs/              # Architecture, engine, headless, and API integration guides
-```
+1. **Viewport Isolation & Explicit `CoordinateMode`**: Confine perception and actions to `TargetInfo` local coordinates `(0, 0) -> (W, H)` projected via `CoordinateProjector` under explicit `CoordinateMode` (`PIXEL` default, `RATIO`, `NORMALIZED_1000`); never pass raw global coordinates. See [docs/architecture.md](docs/architecture.md#part-i-user-design).
+2. **Single `ActionBackend` Boundary**: Dispatch GUI/browser actions exclusively through `ActionBackend` (`OSGuiBackend` / `CDPActionBackend`); never import `actions.driver.driver` or `CoordinateProjector` in engines, sessions, or workflows. See [docs/architecture.md](docs/architecture.md#part-i-user-design).
+3. **Execution Safety**: Keep `PythonReplEngine` AST validation (`validate_sandbox_code`) + restricted `_SAFE_BUILTINS`, and keep `GuardedActionEngine` defaulting to fail-closed `deny_all_approver`. See [docs/dual_mode_engine.md](docs/dual_mode_engine.md#part-i-user-design).
+4. **Module Layering & `openapi.json` SSoT**: `sdk.py` must never import `cli.py` or `cli_commands/`. Keep root `openapi.json` synchronized via `scripts/export_openapi.py --check`. See [docs/webui_and_integration.md](docs/webui_and_integration.md#part-i-user-design).
+5. **Repo & Doc Hygiene**: Never commit temp files, host paths, or mirror URLs. Keep `agenteverywhereflow/server/webui_dist/index.html` intact for release packaging. Every tracked `docs/**/*.md` (excluding `docs/README.md`) must declare `Status:` and `Authority:` in its first 10 lines and stay indexed in [docs/README.md](docs/README.md).
 
 ## Essential Commands
 
 ```bash
-uv run pytest tests/ -v                                      # Unit + architecture-guard tests
-xvfb-run -a uv run pytest tests/ -v                          # Linux headless X11 test run
-uv run ruff check . && uv run ruff format --check .          # Lint & formatting
-uv run mypy agenteverywhereflow                              # Strict static typing
+uv run pytest tests/ -v                                                # Unit + architecture-guard tests
+xvfb-run -a uv run pytest tests/ -v                                    # Linux headless X11 test run
+uv run ruff check . && uv run ruff format --check .                    # Lint & formatting
+uv run mypy agenteverywhereflow                                        # Strict static typing
 uv run python scripts/export_openapi.py --check --output openapi.json  # Verify OpenAPI schema sync
-uv run aef --help && uv run aef version                      # CLI entrypoint smoke check
+python3 scripts/check_docs_architecture.py                             # Verify docs ledger, metadata & links
 ```
-
-## Deep-Dive Pointers
-
-- `.agents/skills/aeflow-dev/SKILL.md` — CLI/WebUI operational runbooks and OS troubleshooting (X11/Xvfb, Win32 DPI-v2, GBK encoding).
-- `docs/architecture.md` — Viewport isolation, `ActionBackend` dispatch, and `CoordinateProjector` math.
-- `docs/dual_mode_engine.md` — CodeAct REPL sandbox rules and Guarded JSON action schema.
-- `docs/webui_and_integration.md` — REST/WebSocket protocol and `AgentEverywhereFlow-UI` integration.
-- `docs/headless_guide.md` — Zero-disturbance headless setups (CDP, Windows VDD, Docker + Xvfb).
 
 ## Verification Checklist
 
-- [ ] `pytest`, `ruff check`, `ruff format --check`, `mypy`, and `export_openapi.py --check` all pass.
+- [ ] `pytest`, `ruff check`, `ruff format --check`, `mypy`, `export_openapi.py --check`, and `check_docs_architecture.py` all pass.
 - [ ] `test_architecture_and_hygiene.py` passes (no host paths, no `sdk -> cli` import, no direct driver bypass).
 - [ ] No untracked temp files at repo root; commits use Conventional Commits (`feat/fix/refactor/docs/test`).

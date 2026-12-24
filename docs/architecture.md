@@ -1,17 +1,29 @@
 # AEFlow 核心架构设计 (Architecture Blueprint)
 
-## 1. 设计初衷与生态定位
+> Status: active | Authority: mixed (Part I user-approved; Part II ai-derived)
+
+## Part I: User Design
+
+*Persistent owner intent (`Authority: user-approved`). Never silently override, dilute, or bypass.*
+
+### 1. 设计初衷与视口隔离边界
 
 现有的多模态计算机控制智能体（Computer-Use Agent）普遍直接基于操作系统的主屏幕进行全屏截屏与绝对坐标注入。这种方式在以下场景中遇到严重阻碍：
 - **多显示器环境**：坐标系跨越主副屏时出现负坐标或缩放失真；
 - **后台窗口遮挡**：模型关注的目标窗口容易被弹窗、侧边栏或无关窗口遮挡；
 - **操作漂移**：缺少类似会议投屏的“选择分享屏幕/窗口”能力，导致 Agent 的注意力被全局无关信息分散。
 
-**AgentEverywhereFlow (AEFlow)** 将会议软件的“投屏共享（Screen-Cast Sharing）”理念引入具身智能体领域：通过 `TargetInfo`（目标类型、原生句柄、矩形边界）与显式视口坐标投影，将每一次感知与操作严格隔离在被选中的单个屏幕、窗口、局部区域或浏览器页面内。
+**AgentEverywhereFlow (AEFlow)** 将会议软件的“投屏共享（Screen-Cast Sharing）”理念引入具身智能体领域：
+1. **视口隔离与显式坐标模式**：每一次感知与操作都严格隔离在 `TargetInfo`（目标类型、原生句柄、矩形边界）定义的局部视口 `(0, 0) -> (W, H)` 内，通过 `CoordinateProjector` 按显式 `CoordinateMode`（默认 `PIXEL`，可选 `RATIO` 与 `NORMALIZED_1000`）结合 DPI 缩放补偿完成投影，禁止透传原始全局绝对坐标。
+2. **单一 `ActionBackend` 执行边界**：所有执行入口（`PythonReplEngine`、`GuardedActionEngine`、`ChatSession`、`WorkflowRunner`）必须通过单一 `ActionBackend`（`OSGuiBackend` 或 `CDPActionBackend`）分发动作，禁止直接绕过调用底层驱动单例或坐标投影器。
 
 ---
 
-## 2. 总体架构分层
+## Part II: AI-Derived Implementation
+
+*Replaceable implementation layer (`Authority: ai-derived`) serving Part I.*
+
+### 2. 总体架构分层
 
 ```mermaid
 flowchart TD

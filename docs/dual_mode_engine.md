@@ -1,6 +1,12 @@
 # 双模式执行引擎与安全体系 (Dual-Mode Execution & Safety)
 
-## 1. 为什么需要双模式？
+> Status: active | Authority: mixed (Part I user-approved; Part II ai-derived)
+
+## Part I: User Design
+
+*Persistent owner intent (`Authority: user-approved`). Never silently weaken sandbox validation or fail-closed approval defaults.*
+
+### 1. 双模式定位与安全锚点
 
 在具身桌面智能体的实际落地中，存在两种截然不同的典型诉求：
 1. **追求极致效率与复杂逻辑组合**：
@@ -8,11 +14,17 @@
 2. **追求可控合规与高安全性**：
    在企业内部或敏感桌面环境下，任何可能具有破坏性的行为（关闭窗口、执行终端命令、删除文件）必须经过结构化参数解析、人机协同确认或安全策略拦截。
 
-为了满足不同层次的生产要求，**AgentEverywhereFlow** 提供了内建的 **双模式执行架构**。
+为同时满足两类场景并守住执行安全红线，**AgentEverywhereFlow** 提供内建的 **双模式执行架构**，并强制以下不可妥协的安全锚点：
+- **CodeAct 沙箱约束**：`PythonReplEngine` 必须先执行 AST 静态校验（`validate_sandbox_code`）并仅暴露受限 `_SAFE_BUILTINS` 白名单；遇到 `import`、双下划线逃逸或文件系统/进程访问时直接抛出 `SandboxViolationError`。
+- **受控模式默认 Fail-Closed**：`GuardedActionEngine` 必须通过显式 `Approver` 回调放行敏感动作，且默认值为非阻塞的 `deny_all_approver`，确保无头运行不会阻塞在标准输入上。
 
 ---
 
-## 2. 模式对比一览
+## Part II: AI-Derived Implementation
+
+*Replaceable implementation layer (`Authority: ai-derived`) serving Part I.*
+
+### 2. 模式对比一览
 
 | 维度 | 极简模式 (Minimal CodeAct REPL) | 受控模式 (Guarded Action Engine) |
 | :--- | :--- | :--- |

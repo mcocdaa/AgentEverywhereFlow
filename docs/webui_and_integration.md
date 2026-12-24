@@ -1,16 +1,23 @@
 # WebUI 与远程集成架构指南 (WebUI & Integration Guide)
 
+> Status: active | Authority: mixed (Part I user-approved; Part II ai-derived)
+
 本文档面向接入 **AgentEverywhereFlow (AEFlow)** 服务的客户端开发者（包括 Web 前端、桌面外壳、自动化测试系统等）。
 
 ---
 
-## 1. 核心架构契约 (Architecture Invariants)
+## Part I: User Design
+
+*Persistent owner intent (`Authority: user-approved`). Keep headless core decoupled from clients, `sdk.py` free of CLI imports, and `openapi.json` as the single REST contract source.*
+
+### 1. 核心架构契约 (Architecture Invariants)
 
 AgentEverywhereFlow 坚持 **"无头核心 (Headless Core) + 独立客户端 (Decoupled Clients)"** 的架构分离设计：
 
 - **核心后端 (`agenteverywhereflow`)**：
   - 极致轻量、零 GUI 重型依赖（无 Qt、无 Electron、无 Node 环境）。
-  - 基于 FastAPI + Uvicorn 提供 REST API 与全双工 WebSocket 服务。
+  - 基于 FastAPI + Uvicorn 提供 REST API 与全双工 WebSocket 服务；`sdk.py` 禁止反向依赖 `cli.py` 或 `cli_commands/`。
+  - 仓库根目录 [`openapi.json`](../openapi.json) 为面向 `AgentEverywhereFlow-UI` 与外部客户端的唯一 REST 契约事实来源（由 `scripts/export_openapi.py --check` 校验）。
   - 核心职责：跨平台视口捕获、局部与物理坐标变换、VLM 循环推理、原生键鼠事件注入、权限安全门禁与会话状态落盘。
 - **独立前端套件 (`AgentEverywhereFlow-UI`)**：
   - 独立代码仓库：[`mcocdaa/AgentEverywhereFlow-UI`](https://github.com/mcocdaa/AgentEverywhereFlow-UI)（包含内嵌 WebUI 控制台与 Tauri v2 轻量桌面端）。
@@ -49,7 +56,11 @@ flowchart LR
 
 ---
 
-## 2. 启动服务与端口说明
+## Part II: AI-Derived Implementation
+
+*Replaceable integration reference (`Authority: ai-derived`) serving Part I.*
+
+### 2. 启动服务与端口说明
 
 在任意运行 AEFlow 的主机上，执行以下命令拉起服务守护进程：
 
